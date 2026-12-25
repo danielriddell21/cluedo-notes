@@ -2,16 +2,24 @@
 <html lang="en-GB">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3f0c18">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Cluedo Notes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
 <title>Cluedo Notes</title>
 <meta name="description" content="An unofficial detective notes app for the board game Cluedo (Clue), styled as a manor house mystery with illustrated cards and a colour theme per edition. Pick a UK or US edition and 2 to 6 players, mark cells green or red, and log who showed a card. The prediction ranks the likeliest suspect, weapon and room with percentages and lists the constraints behind them.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Limelight&display=swap">
+<link rel="stylesheet" crossorigin="anonymous" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@500;700;800&family=Limelight&display=swap">
 <style>
 :root{color-scheme:dark;--wine:#3f0c18;--wine2:#5c1626;--deep:#26060e;--brass:#e0bd72;--paper:#efe4c8;--rule:#cdbb91;--ink:#2a1712;--pale:#f7ecd6;--grey:#b8b0a1;--green:#1f7a4a;--red:#b3202c;--orange:#e8912a;--acc:#6d1426;--line:#7d4b3a;--sky1:#0c2226;--sky2:#2c6663}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior:none}
-body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
+body{position:fixed;inset:0;padding:0 env(safe-area-inset-right,0px) 0 env(safe-area-inset-left,0px);-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 *,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 ::selection{background:transparent}
 input{-webkit-user-select:text;user-select:text}input::selection{background:#e0bd7288}
@@ -35,10 +43,10 @@ button{cursor:pointer;touch-action:manipulation}
 #setup{height:100%;overflow:auto;display:flex;flex-direction:column}
 .hero{position:relative;background:#0f2a2c;flex:1 0 150px;border-bottom:3px solid var(--brass);overflow:hidden}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
-.hero h1{position:absolute;left:0;right:0;top:22px;text-align:center;font-size:clamp(36px,10vw,52px);color:var(--pale)}
+.hero h1{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));text-align:center;font-size:clamp(36px,10vw,52px);color:var(--pale)}
 .b{display:none}:root[data-ed=uk] .b.uk,:root[data-ed=uk16] .b.uk16,:root[data-ed=us] .b.us{display:inline}
 #win path{fill:#3a1520;transition:fill .35s}#win .on{fill:#ffcf70}#win .bar{fill:none;stroke:#160509;stroke-width:3}
-.form{width:100%;max-width:560px;margin:0 auto;padding:18px 16px 20px}
+.form{width:100%;max-width:560px;margin:0 auto;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px))}
 .form h2{font-size:21px;color:var(--brass);margin:0 0 10px}.eds{margin-bottom:18px}.num{margin-bottom:20px}
 .eds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .eds button,.num button{background:var(--wine2);border:2px solid transparent;border-radius:6px;min-height:48px;font-weight:700;line-height:1.15}
@@ -87,7 +95,7 @@ button{cursor:pointer;touch-action:manipulation}
 
 <style>
 #game{height:100%;display:flex;flex-direction:column;max-width:720px;margin:auto}
-.top{display:flex;gap:8px;padding:10px 12px 8px}
+.top{display:flex;gap:8px;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 8px}
 .top .btn{min-height:44px;padding:6px 14px;background:var(--wine)}
 #pred{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;background:var(--brass)}.top svg{width:22px;height:22px;flex:none;display:block}.top .ico{width:46px;padding:0;display:grid;place-items:center}
 #file{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px}
@@ -145,9 +153,9 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.trio div{background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 6px 8px;text-align:center;line-height:1.15}.trio svg{display:block;width:100%;height:auto;aspect-ratio:3/4;border-radius:4px;margin-bottom:6px}.trio small{display:block;font-size:13px}
 .trio>*{position:relative}.trio button{font:inherit;border:3px solid transparent;background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 5px 8px;line-height:1.15}.trio button[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--deep) inset}.trio .short svg{aspect-ratio:1}
 .trio select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:#000}
-#pdlg,#cdlg{max-height:calc(100% - 12px);overflow-x:hidden;overflow-y:auto}
+#pdlg,#cdlg{max-height:calc(100% - 12px - env(safe-area-inset-top,0px));overflow-x:hidden;overflow-y:auto}
 #info{position:absolute;top:14px;right:10px;width:48px;height:48px;padding:0;border:0;background:none;color:var(--brass);display:grid;place-items:center}#info svg{width:30px;height:30px}
-#idlg{height:100%;max-height:100%;max-width:720px;border-width:0;border-radius:0;overflow:hidden}#idlg[open]{display:flex;flex-direction:column}#idlg .grab,#idlg .btn{flex:none}
+#idlg{height:100%;max-height:100%;max-width:720px;border-width:0;border-radius:0;overflow:hidden}#idlg[open]{display:flex;flex-direction:column}#idlg .grab,#idlg .btn{flex:none}#idlg .grab{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 #ibox{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;font-size:17px;line-height:1.3}
 #ibox .pl{border-top:1px solid var(--line);padding:9px 0}#ibox .pl p{margin:0}
 #ibox .has{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}#ibox .has span{display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:5px;padding:3px 9px 3px 3px;font-size:15px;font-weight:700}#ibox .has svg{width:30px;height:30px;border-radius:3px}
@@ -571,6 +579,7 @@ const start=d=>{
   show(d?.view==="setup"||!S?"setup":"game");
 };
 start({});
+if('serviceWorker' in navigator)addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
 }
 </script>
 </body>
