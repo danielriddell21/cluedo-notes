@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cluedo Notes</title>
+<meta name="description" content="An unofficial detective notes sheet for the board game Cluedo, with UK and US editions and 2 to 6 players. Tap cells green or red to track who holds which card, and it works out the certain murder suspect, weapon and room.">
+<style>
+:root{--bg:#f6f1e6;--fg:#222;--card:#fffdf8;--line:#d8cfbc;--grey:#cfcac0;--green:#2e8b57;--red:#c0392b;--orange:#e8962e}
+@media (prefers-color-scheme:dark){:root{--bg:#171513;--fg:#eee;--card:#221f1c;--line:#3c362e;--grey:#4a463f}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.35 system-ui,sans-serif;padding:12px;max-width:640px;margin:auto}
+h1{font:700 22px Georgia,serif;margin:0 0 8px}
+button,select,input{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:7px 10px}
+.bar{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h1>🔍 Detective Notes</h1>
+
+<div class="bar">
+<select id="ed" aria-label="Edition"></select>
+<select id="np" aria-label="Players"></select>
+<button id="undo">Undo</button>
+<button id="reset">New game</button>
+</div>
+
+<style>
+details{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:8px}
+.pl{display:flex;gap:6px;margin-top:6px}.pl input{min-width:0}.pl .n{flex:1}.pl .h{width:64px}
+#warn{color:var(--red);font-weight:600;min-height:1.35em}
+</style>
+<details><summary>Players &amp; hand sizes</summary><div id="players"></div></details>
+
+<style>
+#sol{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;position:sticky;top:0;background:var(--bg);padding:6px 0;z-index:2}
+#sol div{background:var(--card);border:2px solid var(--line);border-radius:10px;padding:6px;text-align:center}
+#sol div.done{border-color:var(--green)}
+#sol small{display:block;opacity:.65}#sol b{font-size:14px}
+</style>
+<div id="sol"></div>
+<div id="warn" role="status"></div>
+
+<style>
+table{width:100%;border-collapse:collapse;table-layout:fixed}
+th,td{border-bottom:1px solid var(--line);padding:3px 2px;text-align:center}
+th:first-child,td:first-child{text-align:left;width:34%;font-weight:500;overflow-wrap:anywhere}
+thead th{position:sticky;top:64px;background:var(--bg);z-index:1;font-size:12px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sec td{font:700 13px Georgia,serif;text-transform:uppercase;letter-spacing:.08em;padding-top:14px;text-align:left}
+td button{display:block;margin:auto;width:100%;max-width:46px;height:36px;padding:0;border:0;background:var(--grey);font-weight:700;color:#fff}
+td button.yes{background:var(--green)}td button.no{background:var(--red)}td button.maybe{background:var(--orange)}
+td button.auto{opacity:.65}
+tr.murder td:first-child{color:var(--red);font-weight:800}
+tr.held td:first-child{text-decoration:line-through;opacity:.55}
+p{font-size:13px;opacity:.75}
+</style>
+<table id="grid"></table>
+<p>Tap: ✓ has it → ✗ doesn't → clear. Faded = worked out for you. Orange ? = still possible. 🔪 = in the envelope. Unofficial fan tool.</p>
+
+<script id="logic">
+// holders 0..n-1 are players, n is the envelope. Exact feasibility by matching cards to slots.
+function feasible(n, hands, cats, fixed){
+  const slots=[];
+  for(let p=0;p<n;p++) for(let i=0;i<hands[p];i++) slots.push({h:p,c:-1});
+  cats.forEach((_,c)=>slots.push({h:n,c}));
+  const catOf=cats.flatMap((l,c)=>l.map(()=>c)), N=catOf.length;
+  if(slots.length!==N) return false;
+  const ok=(card,s)=>{
+    const f=fixed[card]||{};
+    if(s.c>=0 && s.c!==catOf[card]) return false;
+    if(f[s.h]===false) return false;
+    for(const k in f) if(f[k]===true && +k!==s.h) return false;
+    return true;
+  };
+  const owner=Array(slots.length).fill(-1);
+  const place=(card,seen)=>slots.some((s,i)=>{
+    if(seen[i]||!ok(card,s)) return false;
+    seen[i]=true;
+    if(owner[i]<0||place(owner[i],seen)){owner[i]=card;return true}
+    return false;
+  });
+  for(let c=0;c<N;c++) if(!place(c,[])) return false;
+  return true;
+}
+// result[card][holder] = true (certain), false (impossible), null (open)
+function solve(n, hands, cats, marks){
+  if(!feasible(n,hands,cats,marks)) return null;
+  const N=cats.flat().length;
+  return Array.from({length:N},(_,c)=>Array.from({length:n+1},(_,h)=>{
+    const test=v=>{const f={...marks,[c]:{...marks[c],[h]:v}};
+      if(marks[c]&&marks[c][h]!==undefined&&marks[c][h]!==v) return false;
+      return feasible(n,hands,cats,f)};
+    return !test(false)?true:!test(true)?false:null;
+  }));
+}
+</script>
+<script>
+const W=["Candlestick","Dagger","Lead Piping","Revolver","Rope","Spanner"];
+const R=["Kitchen","Ballroom","Conservatory","Dining Room","Billiard Room","Library","Lounge","Hall","Study"];
+const ED={
+ uk:{name:"UK Classic",cats:[["Miss Scarlett","Colonel Mustard","Mrs White","Reverend Green","Mrs Peacock","Professor Plum"],W,R]},
+ uk16:{name:"UK with Dr Orchid",cats:[["Miss Scarlett","Colonel Mustard","Dr Orchid","Reverend Green","Mrs Peacock","Professor Plum"],W,R]},
+ us:{name:"US Clue Classic",cats:[["Miss Scarlet","Colonel Mustard","Mrs White","Mr Green","Mrs Peacock","Professor Plum"],["Candlestick","Knife","Lead Pipe","Revolver","Rope","Wrench"],R]}
+};
+const $=id=>document.getElementById(id), KEY="cluedo-notes-v2";
+const snap=()=>{const{hist,...x}=S;return JSON.stringify(x)};
+const swap=x=>{const h=[...S.hist,snap()];S=x;S.hist=h;setup();render()};
+const split=n=>Array.from({length:n},(_,i)=>Math.floor(18/n)+(i<18%n?1:0));
+const fresh=(ed,n,names=[])=>({ed,n,names:Array.from({length:n},(_,i)=>names[i]||(i?"P"+(i+1):"Me")),hands:split(n),marks:{},hist:[]});
+let S=fresh("uk",4);
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&ED[s.ed])S=s}catch(e){}
+
+for(const k in ED) $("ed").add(new Option(ED[k].name,k));
+for(let i=2;i<=6;i++) $("np").add(new Option(i+" players",i));
+
+function setup(){
+  $("ed").value=S.ed;$("np").value=S.n;
+  $("players").replaceChildren(...S.names.map((nm,i)=>{
+    const d=document.createElement("div");d.className="pl";
+    const a=document.createElement("input");a.className="n";a.value=nm;a.setAttribute("aria-label","Name "+(i+1));
+    a.oninput=()=>{S.names[i]=a.value;render()};
+    const b=document.createElement("input");b.className="h";b.type="number";b.min=0;b.max=18;b.value=S.hands[i];b.setAttribute("aria-label","Cards held");
+    b.onchange=()=>{
+      const h=S.hands.slice();h[i]=+b.value;const sum=h.reduce((x,y)=>x+y,0);
+      S.hands=h;render(sum!==18?`Hand sizes total ${sum}; need 18.`:"")};
+    d.append(a,b);return d}));
+}
+function render(msg){
+  const cats=ED[S.ed].cats, res=solve(S.n,S.hands,cats,S.marks);
+  const sum=S.hands.reduce((x,y)=>x+y,0);
+  $("warn").textContent=msg||(sum!==18?`Hand sizes total ${sum}; need 18.`:!res?"These marks clash. Press Undo.":"");
+  const t=$("grid");t.innerHTML="";
+  const head=t.createTHead().insertRow();
+  ["Card",...S.names].forEach(x=>{const th=document.createElement("th");th.textContent=x;head.append(th)});
+  const body=t.createTBody();let c=0;const sol=[];
+  cats.forEach((list,k)=>{
+    const s=body.insertRow();s.className="sec";const td=s.insertCell();td.colSpan=S.n+1;td.textContent=["Who","Weapon","Room"][k];
+    list.forEach(name=>{
+      const id=c++, tr=body.insertRow(), label=tr.insertCell();label.textContent=name;
+      if(res&&res[id][S.n]===true){tr.className="murder";label.textContent="🔪 "+name;sol[k]=name}
+      else if(res&&res[id].slice(0,S.n).includes(true)) tr.className="held";
+      const m=S.marks[id]||{}, anyNo=Object.values(m).includes(false);
+      for(let p=0;p<S.n;p++){
+        const b=document.createElement("button"), mine=m[p];
+        const v=mine!==undefined?mine:res?res[id][p]:null;
+        b.className=v===true?"yes":v===false?"no":anyNo?"maybe":"";
+        if(mine===undefined&&v!==null) b.classList.add("auto");
+        const sym=v===true?"✓":v===false?"✗":anyNo?"?":"";
+        b.textContent=sym;
+        b.setAttribute("aria-label",`${S.names[p]}, ${name}: ${v===true?"has":v===false?"does not have":"unknown"}`);
+        b.onclick=()=>tap(id,p,res);
+        tr.insertCell().append(b);
+      }
+    });
+  });
+  $("sol").replaceChildren(...["Who","Weapon","Room"].map((x,k)=>{
+    const d=document.createElement("div");if(sol[k])d.className="done";
+    const s=document.createElement("small");s.textContent=x;const b=document.createElement("b");b.textContent=sol[k]||"?";
+    d.append(s,b);return d}));
+  try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}
+}
+function tap(c,p,res){
+  const before=snap(), m={...S.marks[c]}, cur=m[p];
+  if(cur===undefined){
+    if(res&&res[c][p]!==null) return render("Already worked out from your other marks.");
+    m[p]=true;
+  } else if(cur===true) m[p]=false; else delete m[p];
+  let next={...S.marks,[c]:m}, note="";
+  const valid=x=>feasible(S.n,S.hands,ED[S.ed].cats,x);
+  if(!valid(next)&&m[p]===false&&cur===true){delete m[p];note=""}
+  if(!valid(next)) return render("Not possible: clashes with other marks or hand size.");
+  S.hist.push(before);S.marks=next;render(note);
+}
+$("undo").onclick=()=>{if(S.hist.length){const hist=S.hist;S=JSON.parse(hist.pop());S.hist=hist;setup();render()}};
+$("reset").onclick=()=>swap({...fresh(S.ed,S.n,S.names),hands:S.hands});
+$("ed").onchange=e=>{swap({...fresh(e.target.value,S.n,S.names),hands:S.hands})};
+$("np").onchange=e=>{swap(fresh(S.ed,+e.target.value,S.names))};
+setup();render();
+</script>
+</body>
+</html>
