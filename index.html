@@ -43,7 +43,7 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
 <body>
 
 <style>
-#setup{height:100%;overflow:auto;display:flex;flex-direction:column}
+#setup{height:100%;overflow:hidden auto;display:flex;flex-direction:column}
 .hero{position:relative;background:#0f2a2c;flex:1 0 150px;border-bottom:3px solid var(--brass);overflow:hidden}
 .hero svg{position:absolute;inset:0;width:100%;height:100%}
 .hero h1{position:absolute;left:0;right:0;top:calc(22px + env(safe-area-inset-top,0px));text-align:center;font-size:clamp(36px,10vw,52px);color:var(--pale)}
@@ -61,6 +61,12 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
 .who button{height:46px;border:0;border-radius:6px;background:var(--wine2);font-size:22px}
 .who b{font-size:20px}
 #deal{margin:4px 0 12px}#deal.bad{color:#ffb3a6;font-weight:700}
+#steps{position:relative;margin:0 -16px;--gap:calc(20px + env(safe-area-inset-bottom,0px))}
+#steps section{padding:0 16px;transition:transform .26s ease-out;will-change:transform}
+/* names slide in over the house, so the picture never jumps */
+#st2{position:absolute;left:0;right:0;bottom:calc(-1*var(--gap));min-height:calc(100% + 18px + var(--gap));max-height:calc(var(--H) - env(safe-area-inset-top,0px));overflow-y:auto;overscroll-behavior:none;background:var(--wine);border-top:3px solid var(--brass);display:flex;flex-direction:column;justify-content:space-between}
+#steps #st2{padding:18px 16px var(--gap)}
+#st1.off{transform:translate3d(-100%,0,0)}#st2.off{transform:translate3d(100%,0,0);visibility:hidden;transition:transform .26s ease-out,visibility 0s .26s}
 .go{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px}
 </style>
 <main id="setup" hidden>
@@ -87,12 +93,12 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
     <h1 id="logo">Cluedo Notes</h1>
   </div>
   <div class="form">
-    <section id="st1"><h2>Edition</h2><div class="eds" id="eds"></div>
+    <div id="steps"><section id="st1"><h2>Edition</h2><div class="eds" id="eds"></div>
     <h2>Players</h2><div class="num" id="num"></div>
     <div class="go"><button class="btn" id="back">Back to game</button><button class="btn main" id="next">Next</button></div></section>
     <section id="st2"><h2>Names and cards held</h2><div id="who"></div>
     <div id="deal" role="status"></div>
-    <div class="go"><button class="btn" id="prev">Back</button><button class="btn main" id="start">Start game</button></div></section>
+    <div class="go"><button class="btn" id="prev">Back</button><button class="btn main" id="start">Start game</button></div></section></div>
   </div>
 </main>
 
@@ -115,9 +121,11 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
   <style>
   .sheet{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--paper);color:var(--ink);overscroll-behavior:none;touch-action:pan-x pan-y}
   .sheet::-webkit-scrollbar{display:none}
+  .pane,#pbox .odds{scrollbar-width:none}.pane::-webkit-scrollbar{display:none}
   .pane{flex:0 0 100%;height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;scroll-snap-align:start;scroll-snap-stop:always;touch-action:pan-x pan-y}
   table{width:100%;height:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
-  thead th{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--pale);padding:5px 2px;height:44px;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hd{flex:none;height:auto}
+  thead th{background:var(--ink);color:var(--pale);padding:5px 2px;height:44px;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   thead small{display:block;font-size:13px;font-weight:500;opacity:.85}
   th:first-child{width:41%;text-align:left;padding-left:8px}
   tbody th{font-weight:700;font-size:15px;line-height:1.1}
@@ -141,6 +149,7 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
   #pens button:disabled{background:#4a3a36;color:#b9a79c;cursor:default}
   #toast{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
   </style>
+  <table id="hd"></table>
   <div class="sheet" id="sheet"><div class="pane"><table id="g0"></table></div><div class="pane"><table id="g1"></table></div><div class="pane"><table id="g2"></table></div></div>
   <div id="pens" role="group" aria-label="Mark selected cell" hidden><button class="yes" id="penY" disabled>✓ Has it</button><button class="no" id="penN" disabled>✗ Hasn't</button></div>
 </main>
@@ -153,7 +162,6 @@ dialog,#pdlg,#cdlg{width:100%;max-width:520px;top:var(--H);bottom:auto;translate
 dialog{will-change:transform}
 dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translate3d(0,100%,0)}}
 .grab{touch-action:none;cursor:grab;padding:10px 0 1px;margin:0 -16px;padding-inline:16px}.grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--brass);opacity:.7;margin:0 auto 10px}
-.inR{animation:inR .2s ease-out}.inL{animation:inL .2s ease-out}@keyframes inR{from{transform:translateX(60px);opacity:0}}@keyframes inL{from{transform:translateX(-60px);opacity:0}}
 dialog::backdrop{background:#120307cc}
 dialog h2{font-size:26px;color:var(--brass);margin-bottom:14px}
 dialog .btn{width:100%;margin-top:10px}
@@ -167,7 +175,8 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 #ibox{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;font-size:17px;line-height:1.3}
 #ibox .pl{border-top:1px solid var(--line);padding:9px 0}#ibox .pl p{margin:0}
 #ibox .has{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}#ibox .has span{display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:5px;padding:3px 9px 3px 3px;font-size:15px;font-weight:700}#ibox .has svg{width:30px;height:30px;border-radius:3px}
-#pbox{height:min(300px,40vh);overflow:auto;overscroll-behavior:none;touch-action:manipulation;font-size:16px;line-height:1.25}
+#pbox{height:min(300px,40vh);display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior:none;margin:0 -16px;font-size:16px;line-height:1.25}#pbox::-webkit-scrollbar{display:none}
+#pbox .odds{flex:0 0 100%;height:100%;overflow-y:auto;padding:0 16px;scroll-snap-align:start;scroll-snap-stop:always}
 #pbox .odd{display:grid;grid-template-columns:126px minmax(0,1fr) 44px;white-space:nowrap;font-size:15px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
 #ibox h3{font-size:19px;color:var(--brass);margin:18px 0 6px}#ibox h3:first-child{margin-top:0}#ibox p{margin:0 0 6px}
 #ibox .cl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}#ibox .cl span{flex:1;padding:6px 0}#ibox .cl button{min-height:44px;border:0;background:none;color:var(--brass);font-weight:700}
@@ -387,7 +396,7 @@ function drawSetup(){
   $("eds").innerHTML=Object.entries(ED).map(([k,e])=>`<button id="ed-${k}" data-ed="${k}" aria-pressed="${D.ed===k}">${e.name}<small>${e.sub}</small></button>`).join("");
   $("num").innerHTML=[2,3,4,5,6].map(n=>`<button id="n-${n}" data-n="${n}" aria-pressed="${D.n===n}" aria-label="${n} players">${n}</button>`).join("");
   $("who").innerHTML=D.names.map((x,i)=>`<div class="who"><input id="name-${i}" data-i="${i}" maxlength="14" autocomplete="off" aria-label="Player ${i+1} name" value="${esc(x)}"><button id="dn-${i}" data-i="${i}" data-d="-1" aria-label="Fewer cards for player ${i+1}">−</button><b>${D.hands[i]}</b><button id="up-${i}" data-i="${i}" data-d="1" aria-label="More cards for player ${i+1}">+</button></div>`).join("");
-  $("st1").hidden=step!==1;$("st2").hidden=step!==2;$("logo").hidden=step!==1;
+  $("st1").classList.toggle("off",step!==1);$("st2").classList.toggle("off",step!==2);$("st1").inert=step!==1;$("st2").inert=step!==2;
   const t=total(D);
   $("deal").className=t===18?"":"bad";
   $("deal").textContent=t!==18?`${t} cards dealt. It must total 18.`:18%D.n?"18 cards dealt. Hands are uneven, so check who got an extra card.":"18 cards dealt.";
@@ -419,6 +428,7 @@ $("back").onclick=()=>show("game");
 
 let memo={};
 const solveFor=s=>{const k=JSON.stringify([s.ed,s.n,s.hands,s.marks,clues(s)]);if(memo.k!==k)memo={k,v:solve(s.n,s.hands,ED[s.ed].cats,s.marks,clues(s))};return memo.v};
+const PAGES=["Suspects","Weapons","Rooms"];
 const solveNow=()=>solveFor(S);
 const pc=v=>v>=1?"100%":v<=0?"0%":v<.01?"<1%":Math.min(99,Math.round(v*100))+"%";
 // For each category: the certain murder card, or how many are still possible.
@@ -433,9 +443,12 @@ const trio=P=>P.map((x,k)=>`<div>${art(x.pic)}<b>${x.name||"?"}</b><small>${x.na
 function draw(){
   document.documentElement.dataset.ed=S.ed;
   const cats=ED[S.ed].cats,res=solveNow(),P=predict(res),old=document.activeElement?.id;
+  // One header for all three pages: it stays still while they slide under it.
+  $("hd").className=S.n>4?"many":"";
+  $("hd").innerHTML=`<thead><tr><th id="hdl">${PAGES[tab]}</th>${S.names.map((_,p)=>`<th>${esc(nameOf(S,p))}<small>${res?res.filter(r=>r[p]===true).length:0}/${S.hands[p]}</small></th>`).join("")}</tr></thead>`;
   let base=0;
   cats.forEach((list,k)=>{
-    let h=`<thead><tr><th>${["Suspects","Weapons","Rooms"][k]}</th>${S.names.map((_,p)=>`<th>${esc(nameOf(S,p))}<small>${res?res.filter(r=>r[p]===true).length:0}/${S.hands[p]}</small></th>`).join("")}</tr></thead><tbody>`;
+    let h="<tbody>";
     list.forEach((name,i)=>{
       const id=base+i,m=S.marks[id]||{},r=res?res[id]:[],no=Object.values(m).includes(false),kill=r[S.n]===true;
       h+=`<tr class="${kill?"murder":r.slice(0,S.n).includes(true)?"held":""}"><th><span>${art(scene(k,i,S.ed),"0 8 48 48")}<span>${name}${kill?"<small>Murder card</small>":""}</span></span></th>`;
@@ -488,7 +501,7 @@ let goal=null;
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
 const place=()=>{$("sheet").scrollLeft=tab*$("sheet").clientWidth};
 const setTab=k=>{
-  if(k===tab)return;tab=k;buzz(5);
+  if(k===tab)return;tab=k;buzz(5);$("hdl").textContent=PAGES[k];
   document.querySelectorAll("#file button").forEach((b,i)=>b.setAttribute("aria-selected",i===k));
   unpick();
 };
@@ -545,7 +558,8 @@ function drawPred(){
     const L=K.map(x=>x.L.filter(y=>y.v>0).slice(0,3)),go=L[0].flatMap(a=>L[1].flatMap(b=>L[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v).map(c=>c.map(y=>y.id));
     askBest(memo.k,[S.n,S.hands,cats,S.marks,clues(S),go,res.total]);
   }
-  $("pbox").innerHTML=K[pk].L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("");
+  $("pbox").innerHTML=K.map(k=>`<div class="odds">${k.L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("")}</div>`).join("");
+  $("pbox").scrollLeft=pk*$("pbox").clientWidth;
 }
 function drawInfo(){
   const res=solveNow();if(!res)return;
@@ -561,8 +575,17 @@ function drawInfo(){
   h+=`<h3>Method</h3><p>${res.exact?`Counted all ${res.total.toLocaleString("en-GB")} possible deals.`:"Too many deals to count with every clue, so odds are estimated from random fitting deals."} Each is treated as equally likely.</p>`;
   $("ibox").innerHTML=h;
 }
-$("pred").onclick=()=>{pk=tab;drawPred();$("pdlg").showModal()};
-$("ptrio").onclick=e=>{const b=e.target.closest("button");if(b){pk=+b.dataset.k;drawPred();$("pk-"+pk).focus()}};
+let pgoal=null;
+const setPk=k=>{if(k===pk)return;pk=k;buzz(5);document.querySelectorAll("#ptrio button").forEach((b,i)=>b.setAttribute("aria-pressed",i===k))};
+const goPk=k=>{setPk(k);pgoal=k;$("pbox").scrollTo({left:k*$("pbox").clientWidth,behavior:calm.matches?"auto":"smooth"})};
+$("pbox").addEventListener("scroll",()=>{
+  const w=$("pbox").clientWidth;if(!w)return;const at=$("pbox").scrollLeft/w;
+  if(pgoal!==null){if(Math.abs(at-pgoal)<.02)pgoal=null;return}
+  setPk(Math.min(2,Math.max(0,Math.round(at))));
+},{passive:true});
+$("pbox").addEventListener("pointerdown",()=>{pgoal=null});
+$("pred").onclick=()=>{pk=tab;pgoal=null;$("pdlg").showModal();drawPred()};
+$("ptrio").onclick=e=>{const b=e.target.closest("button");if(b)goPk(+b.dataset.k)};
 $("info").onclick=()=>{drawInfo();$("idlg").showModal();$("ibox").scrollTop=0};
 $("iclose").onclick=()=>$("idlg").close();
 $("ibox").onclick=e=>{const i=e.target.closest("button")?.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred()}};
@@ -606,15 +629,13 @@ $("mnew").onclick=()=>{$("mdlg").close();S={...S,hist:push(),marks:{},clues:[]};
 // Sideways swipe on an area: go(1) for next, go(-1) for back. Mostly vertical moves are left to scroll.
 const swipe=(el,go)=>{
   let a=null;
-  el.addEventListener("touchstart",e=>{const t=e.touches[0];a=e.touches.length===1&&!e.target.closest("input,select")?[t.clientX,t.clientY]:null},{passive:true});
+  el.addEventListener("touchstart",e=>{const t=e.touches[0];a=e.touches.length===1&&!e.target.closest("select")&&e.target!==document.activeElement?[t.clientX,t.clientY]:null},{passive:true});
   el.addEventListener("touchend",e=>{if(!a)return;const t=e.changedTouches[0],x=t.clientX-a[0],y=t.clientY-a[1];a=null;if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.5)go(x<0?1:-1)},{passive:true});
   el.addEventListener("touchcancel",()=>a=null,{passive:true});
 };
-const slide=(el,d)=>{el.classList.remove("inR","inL");void el.offsetWidth;el.classList.add(d>0?"inR":"inL")};
-swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;step=n;drawSetup();slide($("st"+n),d)});
-// Prediction pages: suspects, weapons, rooms.
-const page=d=>{const n=Math.min(2,Math.max(0,pk+d));if(n===pk)return;pk=n;drawPred();$("pbox").scrollTop=0;slide($("pbox"),d)};
-swipe($("ptrio"),page);swipe($("pbox"),page);
+
+swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;step=n;drawSetup()});
+swipe($("ptrio"),d=>{const n=Math.min(2,Math.max(0,pk+d));if(n!==pk)goPk(n)});
 // A drag with nothing to scroll must not move the page itself: iPhone would drag the whole app along.
 {
   let a=null,stop=false;
