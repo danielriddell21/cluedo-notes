@@ -137,14 +137,12 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
   @keyframes pop{from{transform:scale(.85);opacity:0}}
   #pens::after{content:"";position:absolute;left:var(--ax);width:14px;height:14px;margin-left:-7px;background:var(--deep);border:solid var(--brass);border-width:0 2px 2px 0;rotate:45deg;bottom:-9px}
   #pens.below::after{bottom:auto;top:-9px;rotate:225deg}
-  #hint{grid-column:1/-1;text-align:center;font-size:15px;line-height:1.2;color:var(--brass)}
   #pens button{height:54px;border-radius:7px;border:0;color:#fff;font-weight:800;font-size:18px}
   #pens button:disabled{background:#4a3a36;color:#b9a79c;cursor:default}
-  #pens.done{pointer-events:none}#pens.done button{display:none}
   #toast{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
   </style>
   <div class="sheet" id="sheet"><div class="pane"><table id="g0"></table></div><div class="pane"><table id="g1"></table></div><div class="pane"><table id="g2"></table></div></div>
-  <div id="pens" role="group" aria-label="Mark selected cell" hidden><div id="hint" role="status"></div><button class="yes" id="penY" disabled>✓ Has it</button><button class="no" id="penN" disabled>✗ Hasn't</button></div>
+  <div id="pens" role="group" aria-label="Mark selected cell" hidden><button class="yes" id="penY" disabled>✓ Has it</button><button class="no" id="penN" disabled>✗ Hasn't</button></div>
 </main>
 <div id="toast" role="status" hidden></div>
 
@@ -442,20 +440,17 @@ function draw(){
   $("file").innerHTML=P.map((x,k)=>`<button id="tab-${k}" role="tab" data-k="${k}" aria-selected="${tab===k}" class="${x.name?"got":""}">${art(x.pic)}<span><b>${x.name||["Suspect","Weapon","Room"][k]}</b>${x.name?"":`<small>${x.left} left</small>`}</span></button>`).join("");
   if(old&&/^(c\d|tab-)/.test(old))$(old)?.focus({preventScroll:true});
     $("undo").disabled=!S.hist.length;
-  drawPens(res);
+  drawPens();
   return P;
 }
 // The tick and cross open right beside the picked cell.
-function drawPens(res){
+function drawPens(){
   const Y=$("penY"),N=$("penN"),B=$("pens");B.hidden=!sel;Y.disabled=N.disabled=true;
   if(!sel)return;
-  const{c,p}=sel,cats=ED[S.ed].cats,who=`${nameOf(S,p)}: ${cats.flat()[c]}`,cur=S.marks[c]?.[p],known=cur===undefined&&res&&res[c][p]!==null;
-  B.classList.toggle("done",!!known);
-  $("hint").textContent=who+(known?`, already worked out`:cur===undefined&&res?`, ${pc(res.prob[c][p])} likely`:"");
-  if(!known){
-    const ok=v=>cur===v||feasible(S.n,S.hands,cats,{...S.marks,[c]:{...S.marks[c],[p]:v}});
-    Y.disabled=!ok(true);N.disabled=!ok(false);
-  }
+  const{c,p}=sel,cats=ED[S.ed].cats,who=`${nameOf(S,p)}: ${cats.flat()[c]}`,cur=S.marks[c]?.[p];
+  B.setAttribute("aria-label","Mark "+who);
+  const ok=v=>cur===v||feasible(S.n,S.hands,cats,{...S.marks,[c]:{...S.marks[c],[p]:v}});
+  Y.disabled=!ok(true);N.disabled=!ok(false);
   Y.textContent=cur===true?"Clear":"✓ Has it";N.textContent=cur===false?"Clear":"✗ Hasn't";
   const a=$(`c${c}-${p}`).getBoundingClientRect(),o=document.body.getBoundingClientRect(),t=$("sheet").getBoundingClientRect(),w=B.offsetWidth,h=B.offsetHeight,
     mid=a.left+a.width/2,x=Math.min(o.right-w-8,Math.max(o.left+8,mid-w/2)),below=a.top-h-13<t.top;
@@ -473,6 +468,7 @@ addEventListener("resize",unpick);
 $("sheet").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   const c=+b.dataset.c,p=+b.dataset.p;
+  if(S.marks[c]?.[p]===undefined&&solveNow()?.[c][p]!==null){unpick();return toast("Already worked out from your other marks.")}
   sel=sel&&sel.c===c&&sel.p===p?null:{c,p};draw();
 };
 // Swipe between suspects, weapons and rooms. The tabs follow the page, and tapping a tab moves the page.
