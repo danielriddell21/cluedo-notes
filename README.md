@@ -13,7 +13,7 @@ Open the link in Safari on your iPhone, tap **Share → Add to Home Screen**, an
 - **Clues:** use **Add clue** when someone makes a suggestion, to log who showed a card and who couldn't.
 - **Prediction:** ranks every suspect, weapon and room by how likely it is to be the murder card. The info button lists the constraints behind the odds.
 
-Swipe sideways to change page, and drag a panel down to close it. Your game is saved in your browser and never leaves your device.
+Swipe sideways to change page, and swipe a panel down to close it. Your game is saved in your browser and never leaves your device.
 
 ## How the odds work
 
