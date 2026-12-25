@@ -134,7 +134,7 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 #pdlg,#cdlg{width:min(480px,calc(100% - 20px));max-height:calc(100% - 20px);padding:16px;overflow:auto;overscroll-behavior:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}.seg button{min-height:44px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700}.seg [aria-pressed=true]{background:var(--brass);color:var(--deep)}
 #pbox{height:min(300px,40vh);overflow:auto;overscroll-behavior:none;touch-action:pan-y;font-size:16px;line-height:1.25}
-#pbox .odd{display:grid;grid-template-columns:112px minmax(0,1fr) 44px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
+#pbox .odd{display:grid;grid-template-columns:126px minmax(0,1fr) 44px;white-space:nowrap;font-size:15px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
 #pbox h3{font-size:16px;color:var(--brass);margin:10px 0 4px}#pbox h3:first-child{margin-top:0}#pbox p{margin:0 0 6px}
 #pbox .cl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}#pbox .cl span{flex:1;padding:6px 0}#pbox .cl button{min-height:44px;border:0;background:none;color:var(--brass);font-weight:700}
 #pmsg{display:block;margin:-4px 0 10px;line-height:1.25}
@@ -363,6 +363,7 @@ const rank=res=>{let c=0;return ED[S.ed].cats.map((list,k)=>{
   return{k,L,tie,top:L[0]}})};
 const trio=P=>P.map((x,k)=>`<div>${art(x.pic)}<b>${x.name||"?"}</b><small>${x.name?"Certain":x.left+" possible"}</small></div>`).join("");
 function draw(){
+  document.documentElement.dataset.ed=S.ed;
   const cats=ED[S.ed].cats,res=solveNow(),P=predict(res),old=document.activeElement?.id;
   const list=cats[tab],base=cats.slice(0,tab).flat().length;
   $("grid").className=(list.length>6?"nine":"six")+(S.n>4?" many":"");
@@ -422,16 +423,27 @@ function mark(v){
 }
 $("penY").onclick=()=>mark(true);
 $("penN").onclick=()=>mark(false);
-let seg="odds",pk=0;
+let seg="odds",pk=0,best={};
 function drawPred(){
   const res=solveNow();if(!res)return;
   const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1);
   $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${seg==="odds"&&pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
-  if(clear){
-    const m=copy(S.marks);K.forEach(x=>{m[x.top.id]={...m[x.top.id],[S.n]:true}});
-    const t=solve(S.n,S.hands,cats,m,clues(S)),sure=K.every(x=>x.top.v===1);
-    $("pmsg").textContent=sure?"All three certain. Make your accusation.":!t?"These three can't all be right together.":res.exact&&t.exact?`Chance all three are right: ${pc(t.total/res.total)}`:"Best guess for each card.";
-  }else $("pmsg").textContent="? means no clear favourite yet.";
+  // Best full accusation: test combinations of the leading cards together, since clues link them.
+  if(K.every(x=>x.top.v===1))$("pmsg").textContent="All three certain. Make your accusation.";
+  else if(clear&&res.exact){
+    if(best.k!==memo.k){
+      const t0=performance.now();best={k:memo.k,v:0,c:null};
+      const go=[];K.forEach(x=>go.push(x.L.filter(y=>y.v>0).slice(0,3)));
+      const all=go[0].flatMap(a=>go[1].flatMap(b=>go[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v);
+      for(const c of all){
+        if(best.c&&performance.now()-t0>500)break;
+        const m=copy(S.marks);c.forEach(y=>{m[y.id]={...m[y.id],[S.n]:true}});
+        const t=solve(S.n,S.hands,cats,m,clues(S)),v=t&&t.exact?t.total/res.total:0;
+        if(v>best.v+1e-12){best.v=v;best.c=c}
+      }
+    }
+    $("pmsg").textContent=best.c?`Best accusation: ${best.c.map(y=>y.name).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
+  }else $("pmsg").textContent=clear?"Best guess for each card.":"? means no clear favourite yet.";
   $("so").setAttribute("aria-pressed",seg==="odds");$("sc").setAttribute("aria-pressed",seg!=="odds");
   if(seg==="odds"){$("pbox").innerHTML=K[pk].L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("");return}
   let h=`<h3>Rules</h3><p>1 suspect, 1 weapon and 1 room in the envelope. Every other card is in one hand.</p><h3>Players</h3>`;
