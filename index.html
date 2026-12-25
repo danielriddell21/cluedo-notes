@@ -150,7 +150,8 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
 dialog{border:1px solid var(--brass);background:var(--wine);color:var(--pale)}
 dialog::backdrop{height:var(--H)}
 dialog,#pdlg,#cdlg{width:100%;max-width:520px;top:var(--H);bottom:auto;translate:0 -100%;margin:0 auto;border-width:1px 1px 0;border-radius:18px 18px 0 0;padding:0 16px max(16px,env(safe-area-inset-bottom,0px));overscroll-behavior:none}
-dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translateY(100%)}}
+dialog{will-change:transform}
+dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translate3d(0,100%,0)}}
 .grab{touch-action:none;cursor:grab;padding:10px 0 1px;margin:0 -16px;padding-inline:16px}.grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--brass);opacity:.7;margin:0 auto 10px}
 .inR{animation:inR .2s ease-out}.inL{animation:inL .2s ease-out}@keyframes inR{from{transform:translateX(60px);opacity:0}}@keyframes inL{from{transform:translateX(-60px);opacity:0}}
 dialog::backdrop{background:#120307cc}
@@ -170,7 +171,7 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 #pbox .odd{display:grid;grid-template-columns:126px minmax(0,1fr) 44px;white-space:nowrap;font-size:15px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
 #ibox h3{font-size:19px;color:var(--brass);margin:18px 0 6px}#ibox h3:first-child{margin-top:0}#ibox p{margin:0 0 6px}
 #ibox .cl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}#ibox .cl span{flex:1;padding:6px 0}#ibox .cl button{min-height:44px;border:0;background:none;color:var(--brass);font-weight:700}
-#pmsg{display:block;margin:-4px 0 10px;line-height:1.25}
+#pmsg{display:block;margin:-4px 0 10px;line-height:1.25;min-height:2.5em}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;margin-bottom:6px}.duo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.duo button{height:44px;border:0;border-radius:5px;background:var(--wine2);font-weight:700;font-size:15px}.duo .yes[aria-pressed=true]{background:var(--green);color:#fff}.duo .no[aria-pressed=true]{background:var(--red);color:#fff}
 dialog .go .btn{margin-top:4px}
 #ans{font-size:23px;font-weight:700;line-height:1.3;margin:0 0 8px}
@@ -292,6 +293,17 @@ function solve(n, hands, cats, marks, clues=[], cap=25000){
   }
   const res=d.count.map(x=>x.map(v=>v===0?false:v===d.total?true:null));
   return Object.assign(res,{prob,total:d.total,exact,open});
+}
+// Best full accusation: try combinations of the leading cards together, since clues link them. go = [[card,...] x3], likeliest first.
+function bestTrio(n,hands,cats,marks,clues,go,total){
+  const best={v:0,c:null},t0=Date.now();
+  for(const c of go){
+    if(best.c&&Date.now()-t0>1500)break;
+    const m={...marks};for(const id of c)m[id]={...m[id],[n]:true};
+    const t=solve(n,hands,cats,m,clues),v=t&&t.exact?t.total/total:0;
+    if(v>best.v+1e-12){best.v=v;best.c=c}
+  }
+  return best;
 }
 </script>
 <script>
@@ -510,27 +522,29 @@ function mark(v){
 }
 $("penY").onclick=()=>mark(true);
 $("penN").onclick=()=>mark(false);
-let pk=0,best={};
+let pk=0,best={},asked="";
+// That search is slow on a phone, so it runs in a worker and the panel can open and move meanwhile.
+let brain=null;
+try{brain=new Worker(URL.createObjectURL(new Blob([$("logic").textContent+";onmessage=e=>postMessage({k:e.data.k,...bestTrio(...e.data.a)})"],{type:"text/javascript"})))}catch(e){}
+const gotBest=b=>{if(b.k!==asked)return;asked="";best=b;if($("pdlg").open&&b.k===memo.k)drawPred()};
+if(brain){brain.onmessage=e=>gotBest(e.data);brain.onerror=()=>{brain=null;asked=""}}
+const askBest=(k,a)=>{
+  if(asked===k)return;asked=k;
+  if(brain)brain.postMessage({k,a});else setTimeout(()=>gotBest({k,...bestTrio(...a)}),400);
+};
 function drawPred(){
   const res=solveNow();if(!res)return;
   const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1);
   $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
-  // Best full accusation: test combinations of the leading cards together, since clues link them.
   if(K.every(x=>x.top.v===1))$("pmsg").textContent="All three certain. Make your accusation.";
-  else if(clear&&res.exact){
-    if(best.k!==memo.k){
-      const t0=performance.now();best={k:memo.k,v:0,c:null};
-      const go=[];K.forEach(x=>go.push(x.L.filter(y=>y.v>0).slice(0,3)));
-      const all=go[0].flatMap(a=>go[1].flatMap(b=>go[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v);
-      for(const c of all){
-        if(best.c&&performance.now()-t0>500)break;
-        const m=copy(S.marks);c.forEach(y=>{m[y.id]={...m[y.id],[S.n]:true}});
-        const t=solve(S.n,S.hands,cats,m,clues(S)),v=t&&t.exact?t.total/res.total:0;
-        if(v>best.v+1e-12){best.v=v;best.c=c}
-      }
-    }
-    $("pmsg").textContent=best.c?`Best accusation: ${best.c.map(y=>y.name).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
-  }else $("pmsg").textContent=clear?"Best guess for each card.":"? means no clear favourite yet.";
+  else if(!clear)$("pmsg").textContent="? means no clear favourite yet.";
+  else if(!res.exact)$("pmsg").textContent="Best guess for each card.";
+  else if(best.k===memo.k)$("pmsg").textContent=best.c?`Best accusation: ${best.c.map(i=>flat[i]).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
+  else{
+    $("pmsg").textContent="Finding the best accusation…";
+    const L=K.map(x=>x.L.filter(y=>y.v>0).slice(0,3)),go=L[0].flatMap(a=>L[1].flatMap(b=>L[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v).map(c=>c.map(y=>y.id));
+    askBest(memo.k,[S.n,S.hands,cats,S.marks,clues(S),go,res.total]);
+  }
   $("pbox").innerHTML=K[pk].L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("");
 }
 function drawInfo(){
@@ -601,11 +615,29 @@ swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;s
 // Prediction pages: suspects, weapons, rooms.
 const page=d=>{const n=Math.min(2,Math.max(0,pk+d));if(n===pk)return;pk=n;drawPred();$("pbox").scrollTop=0;slide($("pbox"),d)};
 swipe($("ptrio"),page);swipe($("pbox"),page);
+// A drag with nothing to scroll must not move the page itself: iPhone would drag the whole app along.
+{
+  let a=null,stop=false;
+  const room=(n,x,y)=>{
+    for(;n&&n!==document.body&&n.nodeType===1;n=n.parentElement){
+      const c=getComputedStyle(n);
+      if(x&&/auto|scroll/.test(c.overflowX)&&n.scrollWidth>n.clientWidth+1)return true;
+      if(y&&/auto|scroll/.test(c.overflowY)&&n.scrollHeight>n.clientHeight+1&&(y>0?n.scrollTop>0:n.scrollTop<n.scrollHeight-n.clientHeight-1))return true;
+    }
+    return false;
+  };
+  document.addEventListener("touchstart",e=>{const t=e.touches[0];stop=false;a=e.touches.length===1?[t.clientX,t.clientY]:null},{passive:true});
+  document.addEventListener("touchmove",e=>{
+    if(a){const t=e.touches[0],x=t.clientX-a[0],y=t.clientY-a[1];if(!x&&!y)return;stop=Math.abs(x)>Math.abs(y)?!room(e.target,x,0):!room(e.target,0,y);a=null}
+    if(stop&&e.cancelable)e.preventDefault();
+  },{passive:false});
+}
 // Swipe down anywhere on a panel to close it. A list inside scrolls back to its top first. A mouse drags the handle.
 document.querySelectorAll("dialog").forEach(d=>{
   const g=d.querySelector(".grab");let y=null,a=null,on=false;
-  const move=v=>{d.style.animation="none";d.style.transform=`translateY(${Math.max(0,v)}px)`};
-  const drop=(v,ms)=>{d.style.transform="";if(v>80||v>35&&v/ms>.5)d.close()};
+  let raf=0,at=0;
+  const move=v=>{at=Math.max(0,v);raf||=requestAnimationFrame(()=>{raf=0;d.style.animation="none";d.style.transform=`translate3d(0,${at}px,0)`})};
+  const drop=(v,ms)=>{cancelAnimationFrame(raf);raf=0;d.style.transform="";if(v>80||v>35&&v/ms>.5)d.close()};
   d.addEventListener("touchstart",e=>{
     on=false;a=null;if(e.touches.length!==1)return;
     for(let n=e.target;n&&n!==d.parentNode;n=n.parentElement)if(n.scrollTop>0)return;
@@ -617,7 +649,7 @@ document.querySelectorAll("dialog").forEach(d=>{
     if(e.cancelable)e.preventDefault();move(v);
   },{passive:false});
   d.addEventListener("touchend",e=>{if(a&&on)drop(e.changedTouches[0].clientY-a.y,e.timeStamp-a.t);a=null;on=false});
-  d.addEventListener("touchcancel",()=>{if(on)d.style.transform="";a=null;on=false});
+  d.addEventListener("touchcancel",()=>{cancelAnimationFrame(raf);raf=0;if(on)d.style.transform="";a=null;on=false});
   g.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;y=e.clientY;g.setPointerCapture(e.pointerId)});
   g.addEventListener("pointermove",e=>{if(y!==null)move(e.clientY-y)});
   const end=e=>{if(y===null)return;const v=e.type==="pointerup"?e.clientY-y:0;y=null;drop(v,1e4)};
