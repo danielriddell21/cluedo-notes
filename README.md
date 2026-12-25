@@ -9,7 +9,7 @@ A detective notes sheet for your phone, for playing the board game Cluedo. Mark 
 Open the link in Safari on your iPhone, tap **Share → Add to Home Screen**, and it runs full screen like an app. On Android, use **Install app** in Chrome's menu. It works offline after the first load.
 
 - **Setup:** pick an edition (UK original, UK 2016 or US Clue), 2 to 6 players, and how many cards each holds.
-- **Marking:** tap a cell, then green (has it) or red (hasn't got it). Faded cells are worked out for you, and an orange ? means that player might have it.
+- **Marking:** tap a box, then the tick (has it) or cross (hasn't got it) that opens beside it. Faded boxes are worked out for you, and an orange ? means that player might have it.
 - **Clues:** use **Add clue** when someone makes a suggestion, to log who showed a card and who couldn't.
 - **Prediction:** ranks every suspect, weapon and room by how likely it is to be the murder card. The info button lists the constraints behind the odds.
 
