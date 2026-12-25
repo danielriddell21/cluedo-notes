@@ -110,7 +110,7 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
 #file{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:0 12px}
 #file button{display:flex;align-items:center;gap:7px;height:62px;padding:5px;text-align:left;background:var(--deep);border:1px solid var(--line);border-bottom:0;border-radius:7px 7px 0 0;line-height:1.1}
 #file svg{width:36px;height:48px;flex:none;border-radius:4px}
-#file b{display:block;font-size:15px}#file small{font-size:13px;opacity:.85}
+#file b{display:block;font-size:15px}#file i{flex:none;display:block}#file small{font-size:13px;opacity:.85}
 #file [aria-selected=true]{background:var(--ink);border-color:var(--brass);box-shadow:inset 0 3px var(--brass)}
 #file .got{color:var(--brass)}
 </style>
@@ -426,8 +426,14 @@ $("next").onclick=()=>{step=2;drawSetup()};
 $("prev").onclick=()=>{step=1;drawSetup()};
 $("back").onclick=()=>show("game");
 
-let memo={};
-const solveFor=s=>{const k=JSON.stringify([s.ed,s.n,s.hands,s.marks,clues(s)]);if(memo.k!==k)memo={k,v:solve(s.n,s.hands,ED[s.ed].cats,s.marks,clues(s))};return memo.v};
+// Remembers the last few answers, as a tap asks for the same one several times.
+const memo=new Map(),keyFor=s=>JSON.stringify([s.ed,s.n,s.hands,s.marks,clues(s)]);
+const solveFor=s=>{
+  const k=keyFor(s);if(memo.has(k))return memo.get(k);
+  const v=solve(s.n,s.hands,ED[s.ed].cats,s.marks,clues(s));memo.set(k,v);
+  if(memo.size>12)memo.delete(memo.keys().next().value);
+  return v;
+};
 const PAGES=["Suspects","Weapons","Rooms"];
 const solveNow=()=>solveFor(S);
 const pc=v=>v>=1?"100%":v<=0?"0%":v<.01?"<1%":Math.min(99,Math.round(v*100))+"%";
@@ -440,31 +446,46 @@ const rank=res=>{let c=0;return ED[S.ed].cats.map((list,k)=>{
   const tie=L.filter(x=>L[0].v-x.v<1e-9).length;
   return{k,L,tie,top:L[0]}})};
 const trio=P=>P.map((x,k)=>`<div>${art(x.pic)}<b>${x.name||"?"}</b><small>${x.name?"Certain":x.left+" possible"}</small></div>`).join("");
+const put=(el,t)=>{if(el.firstChild?.nodeType===3){if(el.firstChild.data!==t)el.firstChild.data=t}else if(t)el.prepend(t)};
+const setCls=(el,c)=>{if(el.className!==c)el.className=c};
+let built="";
+// Lays out the grid once per game. After that draw() only touches what changed.
+function build(){
+  const cats=ED[S.ed].cats;let base=0;
+  $("hd").className=S.n>4?"many":"";
+  $("hd").innerHTML=`<thead><tr><th id="hdl"></th>${S.names.map((_,p)=>`<th id="h${p}"><span></span><small></small></th>`).join("")}</tr></thead>`;
+  cats.forEach((list,k)=>{
+    $("g"+k).className=(list.length>6?"nine":"six")+(S.n>4?" many":"");
+    $("g"+k).innerHTML="<tbody>"+list.map((name,i)=>`<tr id="r${base+i}"><th><span>${art(scene(k,i,S.ed),"0 8 48 48")}<span>${name}<small hidden>Murder card</small></span></span></th>${S.names.map((_,p)=>`<td><button id="c${base+i}-${p}" data-c="${base+i}" data-p="${p}" aria-pressed="false"></button></td>`).join("")}</tr>`).join("")+"</tbody>";
+    base+=list.length;
+  });
+  $("file").innerHTML=cats.map((_,k)=>`<button id="tab-${k}" role="tab" data-k="${k}"><i></i><span><b></b><small></small></span></button>`).join("");
+}
 function draw(){
   document.documentElement.dataset.ed=S.ed;
-  const cats=ED[S.ed].cats,res=solveNow(),P=predict(res),old=document.activeElement?.id;
-  // One header for all three pages: it stays still while they slide under it.
-  $("hd").className=S.n>4?"many":"";
-  $("hd").innerHTML=`<thead><tr><th id="hdl">${PAGES[tab]}</th>${S.names.map((_,p)=>`<th>${esc(nameOf(S,p))}<small>${res?res.filter(r=>r[p]===true).length:0}/${S.hands[p]}</small></th>`).join("")}</tr></thead>`;
-  let base=0;
-  cats.forEach((list,k)=>{
-    let h="<tbody>";
-    list.forEach((name,i)=>{
-      const id=base+i,m=S.marks[id]||{},r=res?res[id]:[],no=Object.values(m).includes(false),kill=r[S.n]===true;
-      h+=`<tr class="${kill?"murder":r.slice(0,S.n).includes(true)?"held":""}"><th><span>${art(scene(k,i,S.ed),"0 8 48 48")}<span>${name}${kill?"<small>Murder card</small>":""}</span></span></th>`;
-      for(let p=0;p<S.n;p++){
-        const mine=m[p]!==undefined,v=mine?m[p]:r[p]??null,on=sel&&sel.c===id&&sel.p===p;
-        const cl=v===true?"yes":v===false?"no":no?"maybe":"";
-        h+=`<td><button id="c${id}-${p}" data-c="${id}" data-p="${p}" aria-pressed="${!!on}" class="${cl}${v!==null&&!mine?" auto":""}${on?" sel":""}" aria-label="${esc(nameOf(S,p))}, ${name}: ${v===true?"has it":v===false?"does not have it":no?"might have it":"unknown"}">${v===true?"✓":v===false?"✗":no?"?":""}</button></td>`;
-      }
-      h+="</tr>";
-    });
-    $("g"+k).className=(list.length>6?"nine":"six")+(S.n>4?" many":"");
-    $("g"+k).innerHTML=h+"</tbody>";base+=list.length;
+  const cats=ED[S.ed].cats,flat=cats.flat(),res=solveNow(),P=predict(res),key=S.ed+S.n;
+  if(built!==key){build();built=key}
+  $("hdl").textContent=PAGES[tab];
+  S.names.forEach((_,p)=>{const h=$("h"+p);h.firstChild.textContent=nameOf(S,p);h.lastChild.textContent=(res?res.filter(r=>r[p]===true).length:0)+"/"+S.hands[p]});
+  flat.forEach((name,id)=>{
+    const m=S.marks[id]||{},x=res?res[id]:[],no=Object.values(m).includes(false),kill=x[S.n]===true,row=$("r"+id);
+    setCls(row,kill?"murder":x.slice(0,S.n).includes(true)?"held":"");row.querySelector("small").hidden=!kill;
+    for(let p=0;p<S.n;p++){
+      const b=$(`c${id}-${p}`),mine=m[p]!==undefined,v=mine?m[p]:x[p]??null,on=!!sel&&sel.c===id&&sel.p===p;
+      setCls(b,(v===true?"yes":v===false?"no":no?"maybe":"")+(v!==null&&!mine?" auto":"")+(on?" sel":""));
+      put(b,v===true?"✓":v===false?"✗":no?"?":"");
+      b.setAttribute("aria-pressed",on);
+      b.setAttribute("aria-label",`${nameOf(S,p)}, ${name}: ${v===true?"has it":v===false?"does not have it":no?"might have it":"unknown"}`);
+    }
   });
-  $("file").innerHTML=P.map((x,k)=>`<button id="tab-${k}" role="tab" data-k="${k}" aria-selected="${tab===k}" class="${x.name?"got":""}">${art(x.pic)}<span><b>${x.name||["Suspect","Weapon","Room"][k]}</b>${x.name?"":`<small>${x.left} left</small>`}</span></button>`).join("");
-  if(old&&/^(c\d|tab-)/.test(old))$(old)?.focus({preventScroll:true});
-    $("undo").disabled=!S.hist.length;
+  P.forEach((x,k)=>{
+    const b=$("tab-"+k),i=b.querySelector("i"),face=x.name||"?";
+    setCls(b,x.name?"got":"");b.setAttribute("aria-selected",tab===k);
+    if(i.dataset.f!==face){i.dataset.f=face;i.innerHTML=art(x.pic)}
+    b.querySelector("b").textContent=x.name||["Suspect","Weapon","Room"][k];
+    const sm=b.querySelector("small");sm.hidden=!!x.name;sm.textContent=x.left+" left";
+  });
+  $("undo").disabled=!S.hist.length;
   drawPens();
   return P;
 }
@@ -494,7 +515,8 @@ $("sheet").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   const c=+b.dataset.c,p=+b.dataset.p;
   if(S.marks[c]?.[p]===undefined&&solveNow()?.[c][p]!==null){unpick();return toast("Already worked out from your other marks.")}
-  sel=sel&&sel.c===c&&sel.p===p?null:{c,p};draw();
+  const same=sel&&sel.c===c&&sel.p===p;unpick();
+  if(!same){sel={c,p};b.classList.add("sel");b.setAttribute("aria-pressed","true");drawPens()}
 };
 // Swipe between suspects, weapons and rooms. The tabs follow the page, and tapping a tab moves the page.
 let goal=null;
@@ -539,25 +561,30 @@ let pk=0,best={},asked="";
 // That search is slow on a phone, so it runs in a worker and the panel can open and move meanwhile.
 let brain=null;
 try{brain=new Worker(URL.createObjectURL(new Blob([$("logic").textContent+";onmessage=e=>postMessage({k:e.data.k,...bestTrio(...e.data.a)})"],{type:"text/javascript"})))}catch(e){}
-const gotBest=b=>{if(b.k!==asked)return;asked="";best=b;if($("pdlg").open&&b.k===memo.k)drawPred()};
+const gotBest=b=>{if(b.k!==asked)return;asked="";best=b;if($("pdlg").open&&b.k===keyFor(S))drawMsg()};
 if(brain){brain.onmessage=e=>gotBest(e.data);brain.onerror=()=>{brain=null;asked=""}}
 const askBest=(k,a)=>{
   if(asked===k)return;asked=k;
   if(brain)brain.postMessage({k,a});else setTimeout(()=>gotBest({k,...bestTrio(...a)}),400);
 };
+function drawMsg(){
+  const res=solveNow();if(!res)return;
+  const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1),key=keyFor(S);
+  if(K.every(x=>x.top.v===1))$("pmsg").textContent="All three certain. Make your accusation.";
+  else if(!clear)$("pmsg").textContent="? means no clear favourite yet.";
+  else if(!res.exact)$("pmsg").textContent="Best guess for each card.";
+  else if(best.k===key)$("pmsg").textContent=best.c?`Best accusation: ${best.c.map(i=>flat[i]).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
+  else{
+    $("pmsg").textContent="Finding the best accusation…";
+    const L=K.map(x=>x.L.filter(y=>y.v>0).slice(0,3)),go=L[0].flatMap(a=>L[1].flatMap(b=>L[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v).map(c=>c.map(y=>y.id));
+    askBest(key,[S.n,S.hands,cats,S.marks,clues(S),go,res.total]);
+  }
+}
 function drawPred(){
   const res=solveNow();if(!res)return;
   const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1);
   $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
-  if(K.every(x=>x.top.v===1))$("pmsg").textContent="All three certain. Make your accusation.";
-  else if(!clear)$("pmsg").textContent="? means no clear favourite yet.";
-  else if(!res.exact)$("pmsg").textContent="Best guess for each card.";
-  else if(best.k===memo.k)$("pmsg").textContent=best.c?`Best accusation: ${best.c.map(i=>flat[i]).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
-  else{
-    $("pmsg").textContent="Finding the best accusation…";
-    const L=K.map(x=>x.L.filter(y=>y.v>0).slice(0,3)),go=L[0].flatMap(a=>L[1].flatMap(b=>L[2].map(c=>[a,b,c]))).sort((p,q)=>q[0].v*q[1].v*q[2].v-p[0].v*p[1].v*p[2].v).map(c=>c.map(y=>y.id));
-    askBest(memo.k,[S.n,S.hands,cats,S.marks,clues(S),go,res.total]);
-  }
+  drawMsg();
   $("pbox").innerHTML=K.map(k=>`<div class="odds">${k.L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("")}</div>`).join("");
   $("pbox").scrollLeft=pk*$("pbox").clientWidth;
 }
