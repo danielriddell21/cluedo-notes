@@ -32,7 +32,7 @@ body{margin:0;background:var(--wine) url("data:image/svg+xml,%3Csvg xmlns='http:
 h1,h2,.deco{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--brass);outline-offset:2px}
+:focus{outline:none}.kb :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .btn{min-height:48px;border-radius:6px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700;padding:8px 16px}
 .btn.main{background:var(--brass);color:var(--deep)}
 .btn:disabled,.duo button:disabled{opacity:.45;cursor:default}
@@ -593,6 +593,9 @@ const fit=()=>{
   const a=screen.width,b=screen.height,full=innerWidth>innerHeight?Math.min(a,b):Math.max(a,b),gap=full-innerHeight,st=document.documentElement.style;
   if(navigator.standalone&&gap>0&&gap<=80)st.setProperty("--H",full+"px");else st.removeProperty("--H");
 };
+// Focus rings are for keyboards: a panel that opens from a tap shows none.
+addEventListener("keydown",e=>{if(e.key==="Tab"||e.key.startsWith("Arrow"))document.documentElement.classList.add("kb")},true);
+addEventListener("pointerdown",()=>document.documentElement.classList.remove("kb"),true);
 fit();addEventListener("resize",fit);
 document.addEventListener("focusout",()=>scrollTo(0,0)); // undo the shift the keyboard leaves behind
 
