@@ -31,7 +31,8 @@ svg{pointer-events:none}
 body{margin:0;background:var(--wine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M28 8q14 16 0 34-14-18 0-34zM28 42q-20-2-20-18M28 42q20-2 20-18M28 42v12M0 50q14 16 0 34M56 50q-14 16 0 34'/%3E%3Ccircle cx='28' cy='60' r='4'/%3E%3C/g%3E%3C/svg%3E");color:var(--pale);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
 h1,h2,.deco{font-family:Limelight,Georgia,serif;font-weight:400;line-height:1.05;margin:0}
 button,input{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation}
+button{cursor:pointer;touch-action:manipulation;position:relative}
+.hp{position:absolute;inset:0;border-radius:inherit;cursor:inherit}.hp input{position:absolute;opacity:0;width:1px;height:1px;margin:0;pointer-events:none}button:disabled .hp{display:none}
 :focus{outline:none}.kb :focus-visible{outline:3px solid var(--brass);outline-offset:2px}
 .btn{min-height:48px;border-radius:6px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700;padding:8px 16px}
 .btn.main{background:var(--brass);color:var(--deep)}
@@ -173,7 +174,7 @@ dialog .go .btn{margin-top:4px}
 </style>
 <dialog id="mdlg" aria-labelledby="mh"><div class="grab"><h2 id="mh">Menu</h2></div>
 <ul><li>Swipe left or right to change page. Swipe a panel down to close it.</li><li>Tap a cell, then green or red. Same colour again clears it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards. Its info button lists the constraints.</li></ul>
-<button class="btn main" id="mclose">Back to game</button><button class="btn" id="mset">Edit players or edition</button><button class="btn" id="mnew">New game, same players</button>
+<button class="btn main" id="mclose">Back to game</button><button class="btn" id="mset">Edit players or edition</button><button class="btn" id="mnew">New game, same players</button><button class="btn" id="mhap" hidden></button>
 <p style="margin:14px 0 0;font-size:14px">Unofficial fan tool. Not made by Hasbro.</p></dialog>
 <dialog id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><button id="info" aria-label="Show constraints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.1"/></svg></button><div class="trio" id="ptrio"></div><b id="pmsg"></b>
 <div id="pbox"></div><button class="btn main" id="pclose">Back to game</button></dialog>
@@ -337,6 +338,28 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const snap=()=>{const{hist,...x}=S;return JSON.stringify(x)};
 const push=()=>[...S.hist,snap()].slice(-200);
 const toast=m=>{$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2800)};
+// Haptics. Android vibrates; an iPhone only buzzes when a real tap lands on a switch, so each button gets an invisible one.
+const CANVIB=typeof navigator.vibrate==="function",CANSW=!CANVIB&&"switch" in HTMLInputElement.prototype,HAPKEY="cluedo-notes-haptics";
+let hapOn=true;try{hapOn=localStorage.getItem(HAPKEY)!=="off"}catch(e){}
+const buzz=p=>{if(CANVIB&&hapOn)try{navigator.vibrate(p)}catch(e){}};
+const hapSync=()=>{
+  if(!CANSW)return;
+  if(!hapOn){document.querySelectorAll(".hp").forEach(x=>x.remove());return}
+  document.querySelectorAll("button").forEach(b=>{
+    if(b.lastElementChild?.className==="hp")return;
+    const l=document.createElement("label"),i=document.createElement("input");
+    l.className="hp";l.setAttribute("aria-hidden","true");i.type="checkbox";i.tabIndex=-1;i.setAttribute("switch","");
+    // Let the switch flip first, then press the button: a button that redraws itself would lose the buzz.
+    l.addEventListener("click",e=>e.stopPropagation());
+    i.addEventListener("change",()=>setTimeout(()=>b.click()));
+    l.append(i);b.append(l);
+  });
+};
+if(CANSW)new MutationObserver(hapSync).observe(document.body,{childList:true,subtree:true});
+document.addEventListener("click",e=>{if(e.target.closest?.("button"))buzz(8)},true);
+const hapDraw=()=>{$("mhap").hidden=!CANVIB&&!CANSW;$("mhap").textContent="Haptics: "+(hapOn?"on":"off")};
+$("mhap").onclick=()=>{hapOn=!hapOn;try{localStorage.setItem(HAPKEY,hapOn?"on":"off")}catch(e){}hapDraw();hapSync();buzz(15)};
+hapDraw();hapSync();
 const show=v=>{view=v;document.documentElement.dataset.ed=(v==="setup"?D:S).ed;$("setup").hidden=v!=="setup";$("game").hidden=v!=="game";if(v==="setup")drawSetup();else{draw();place()}};
 const sameTable=()=>S&&S.ed===D.ed&&S.n===D.n;
 
@@ -437,7 +460,7 @@ let goal=null;
 const calm=matchMedia("(prefers-reduced-motion:reduce)");
 const place=()=>{$("sheet").scrollLeft=tab*$("sheet").clientWidth};
 const setTab=k=>{
-  if(k===tab)return;tab=k;
+  if(k===tab)return;tab=k;buzz(5);
   document.querySelectorAll("#file button").forEach((b,i)=>b.setAttribute("aria-selected",i===k));
   if(sel){const b=$(`c${sel.c}-${sel.p}`);b?.classList.remove("sel");b?.setAttribute("aria-pressed","false");sel=null;drawPens(solveNow())}
 };
@@ -455,8 +478,8 @@ function commit(marks,cl){
   if(!solveFor(next))return false;
   S={...next,hist:push()};sel=null;save();
   const P=draw(),b=solveNow(),hits=P.filter((x,k)=>x.name&&!was[k].name),flat=ED[S.ed].cats.flat();
-  if(hits.length&&P.every(x=>x.name)){$("strio").innerHTML=trio(P);$("ans").textContent=`${P[0].name}, with the ${P[1].name}, in the ${P[2].name}.`;$("sdlg").showModal()}
-  else if(hits.length)toast(`Certain: ${hits.map(x=>x.name).join(" and ")} is a murder card.`);
+  if(hits.length&&P.every(x=>x.name)){$("strio").innerHTML=trio(P);buzz([20,40,20,40,90]);$("ans").textContent=`${P[0].name}, with the ${P[1].name}, in the ${P[2].name}.`;$("sdlg").showModal()}
+  else if(hits.length)buzz([15,60,30]),toast(`Certain: ${hits.map(x=>x.name).join(" and ")} is a murder card.`);
   else if(a){
     const got=[];b.forEach((x,i)=>{for(let q=0;q<S.n;q++)if(x[q]===true&&a[i][q]!==true&&S.marks[i]?.[q]!==true)got.push(`${nameOf(S,q)} has ${flat[i]}`)});
     if(got.length)toast("Worked out: "+got.join(", ")+".");
@@ -467,7 +490,7 @@ function mark(v){
   if(!sel)return;
   const{c,p}=sel,m={...S.marks[c]};
   if(m[p]===v)delete m[p];else m[p]=v;
-  if(!commit({...S.marks,[c]:m},clues(S)))toast("Can't be: that clashes with a clue or another mark.");
+  if(!commit({...S.marks,[c]:m},clues(S)))buzz([40,50,40]),toast("Can't be: that clashes with a clue or another mark.");
 }
 $("penY").onclick=()=>mark(true);
 $("penN").onclick=()=>mark(false);
@@ -512,7 +535,7 @@ $("pred").onclick=()=>{pk=tab;drawPred();$("pdlg").showModal()};
 $("ptrio").onclick=e=>{const b=e.target.closest("button");if(b){pk=+b.dataset.k;drawPred();$("pk-"+pk).focus()}};
 $("info").onclick=()=>{drawInfo();$("idlg").showModal();$("ibox").scrollTop=0};
 $("iclose").onclick=()=>$("idlg").close();
-$("ibox").onclick=e=>{const i=e.target.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred()}};
+$("ibox").onclick=e=>{const i=e.target.closest("button")?.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred()}};
 // Add clue
 let C={cards:[null,null,null],who:{}};
 function drawClue(){
