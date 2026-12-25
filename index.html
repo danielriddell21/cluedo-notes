@@ -12,7 +12,10 @@
 [hidden]{display:none!important}
 html,body{height:100%;overscroll-behavior:none}
 body{position:fixed;inset:0;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
-input{-webkit-user-select:text;user-select:text}
+*,*::before,*::after{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+::selection{background:transparent}
+input{-webkit-user-select:text;user-select:text}input::selection{background:#e0bd7288}
+svg{pointer-events:none}
 :root[data-ed=uk16]{--wine:#2a1238;--wine2:#43205a;--deep:#170820;--brass:#f0b3c8;--paper:#f1e6ea;--rule:#d3bcc8;--ink:#24122c;--acc:#6b2468;--line:#76507f;--sky1:#140f33;--sky2:#5b3d78}
 :root[data-ed=us]{--wine:#0e2742;--wine2:#1b3f66;--deep:#071626;--brass:#ecc65f;--paper:#e9ebe4;--rule:#bcc4c2;--ink:#12202e;--acc:#1c4d7d;--line:#476a8c;--sky1:#0b1d3a;--sky2:#3f6f96}
 body{margin:0;background:var(--wine) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M28 8q14 16 0 34-14-18 0-34zM28 42q-20-2-20-18M28 42q20-2 20-18M28 42v12M0 50q14 16 0 34M56 50q-14 16 0 34'/%3E%3Ccircle cx='28' cy='60' r='4'/%3E%3C/g%3E%3C/svg%3E");color:var(--pale);font:500 17px/1.4 "Alegreya Sans",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -99,7 +102,9 @@ button{cursor:pointer;touch-action:manipulation}
   <div id="file" role="tablist"></div>
 
   <style>
-  .sheet{flex:1;overflow:auto;background:var(--paper);color:var(--ink);overscroll-behavior:none;touch-action:pan-y}
+  .sheet{flex:1;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--paper);color:var(--ink);overscroll-behavior:none;touch-action:pan-x pan-y}
+  .sheet::-webkit-scrollbar{display:none}
+  .pane{flex:0 0 100%;height:100%;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:none;scroll-snap-align:start;scroll-snap-stop:always;touch-action:pan-x pan-y}
   table{width:100%;height:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
   thead th{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--pale);padding:5px 2px;height:44px;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   thead small{display:block;font-size:13px;font-weight:500;opacity:.85}
@@ -122,13 +127,17 @@ button{cursor:pointer;touch-action:manipulation}
   #pens button:disabled{background:#4a3a36;color:#b9a79c;cursor:default}
   #toast{position:fixed;left:50%;bottom:18px;pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
   </style>
-  <div class="sheet" id="sheet"><table id="grid"></table></div>
+  <div class="sheet" id="sheet"><div class="pane"><table id="g0"></table></div><div class="pane"><table id="g1"></table></div><div class="pane"><table id="g2"></table></div></div>
   <div id="pens" role="group" aria-label="Mark selected cell"><div id="hint" role="status"></div><button class="yes" id="penY" disabled>✓ Has it</button><button class="no" id="penN" disabled>✗ Hasn't got it</button></div>
 </main>
 <div id="toast" role="status" hidden></div>
 
 <style>
-dialog{width:min(420px,calc(100% - 32px));border:1px solid var(--brass);border-radius:8px;background:var(--wine);color:var(--pale);padding:20px}
+dialog{border:1px solid var(--brass);background:var(--wine);color:var(--pale)}
+dialog,#pdlg,#cdlg{width:100%;max-width:520px;margin:auto auto 0;border-width:1px 1px 0;border-radius:18px 18px 0 0;padding:0 16px max(16px,env(safe-area-inset-bottom,0px));overscroll-behavior:none}
+dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translateY(100%)}}
+.grab{touch-action:none;cursor:grab;padding:10px 0 1px;margin:0 -16px;padding-inline:16px}.grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--brass);opacity:.7;margin:0 auto 10px}
+.inR{animation:inR .2s ease-out}.inL{animation:inL .2s ease-out}@keyframes inR{from{transform:translateX(60px);opacity:0}}@keyframes inL{from{transform:translateX(-60px);opacity:0}}
 dialog::backdrop{background:#120307cc}
 dialog h2{font-size:26px;color:var(--brass);margin-bottom:14px}
 dialog .btn{width:100%;margin-top:10px}
@@ -136,7 +145,7 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.trio div{background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 6px 8px;text-align:center;line-height:1.15}.trio svg{display:block;width:100%;height:auto;aspect-ratio:3/4;border-radius:4px;margin-bottom:6px}.trio small{display:block;font-size:13px}
 .trio>*{position:relative}.trio button{font:inherit;border:3px solid transparent;background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 5px 8px;line-height:1.15}.trio button[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--deep) inset}.trio .short svg{aspect-ratio:1}
 .trio select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:#000}
-#pdlg,#cdlg{width:min(480px,calc(100% - 20px));max-height:calc(100% - 20px);padding:16px;overflow:auto;overscroll-behavior:none}
+#pdlg,#cdlg{max-height:calc(100% - 12px);overflow-x:hidden;overflow-y:auto}
 .seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}.seg button{min-height:44px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700}.seg [aria-pressed=true]{background:var(--brass);color:var(--deep)}
 #pbox{height:min(300px,40vh);overflow:auto;overscroll-behavior:none;touch-action:pan-y;font-size:16px;line-height:1.25}
 #pbox .odd{display:grid;grid-template-columns:126px minmax(0,1fr) 44px;white-space:nowrap;font-size:15px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
@@ -147,14 +156,14 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 dialog .go .btn{margin-top:4px}
 #ans{font-size:23px;font-weight:700;line-height:1.3;margin:0 0 8px}
 </style>
-<dialog id="mdlg" aria-labelledby="mh"><h2 id="mh">Menu</h2>
-<ul><li>Tap a cell, then green or red. Same colour again clears it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards.</li></ul>
+<dialog id="mdlg" aria-labelledby="mh"><div class="grab"><h2 id="mh">Menu</h2></div>
+<ul><li>Swipe left or right to change page. Drag a panel down to close it.</li><li>Tap a cell, then green or red. Same colour again clears it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards.</li></ul>
 <button class="btn main" id="mclose">Back to game</button><button class="btn" id="mset">Edit players or edition</button><button class="btn" id="mnew">New game, same players</button>
 <p style="margin:14px 0 0;font-size:14px">Unofficial fan tool. Not made by Hasbro.</p></dialog>
-<dialog id="pdlg" aria-labelledby="ph"><h2 id="ph">Prediction</h2><div class="trio" id="ptrio"></div><b id="pmsg"></b>
+<dialog id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><div class="trio" id="ptrio"></div><b id="pmsg"></b>
 <div class="seg"><button id="so">Odds</button><button id="sc">Constraints</button></div><div id="pbox"></div><button class="btn main" id="pclose">Back to game</button></dialog>
-<dialog id="cdlg" aria-labelledby="ch"><h2 id="ch">Add clue</h2><p style="margin:-6px 0 10px;line-height:1.25">Someone made a suggestion. Tap each card to set it, then say who showed one.</p><div class="trio" id="ctrio"></div><div id="cwho"></div><p id="cerr" role="status" style="margin:0;color:#ffb3a6;font-weight:700"></p><div class="go"><button class="btn" id="cclose">Cancel</button><button class="btn main" id="csave" disabled>Save clue</button></div></dialog>
-<dialog id="sdlg" aria-labelledby="sh"><h2 id="sh">Case solved</h2><div class="trio" id="strio"></div><p id="ans"></p><p style="margin:0">Make your accusation.</p><button class="btn main" id="sclose">Close</button></dialog>
+<dialog id="cdlg" aria-labelledby="ch"><div class="grab"><h2 id="ch">Add clue</h2></div><p style="margin:-6px 0 10px;line-height:1.25">Someone made a suggestion. Tap each card to set it, then say who showed one.</p><div class="trio" id="ctrio"></div><div id="cwho"></div><p id="cerr" role="status" style="margin:0;color:#ffb3a6;font-weight:700"></p><div class="go"><button class="btn" id="cclose">Cancel</button><button class="btn main" id="csave" disabled>Save clue</button></div></dialog>
+<dialog id="sdlg" aria-labelledby="sh"><div class="grab"><h2 id="sh">Case solved</h2></div><div class="trio" id="strio"></div><p id="ans"></p><p style="margin:0">Make your accusation.</p><button class="btn main" id="sclose">Close</button></dialog>
 
 <script id="logic">
 // Quick check, ignoring clues: match every card to a hand or envelope slot.
@@ -312,7 +321,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
 const snap=()=>{const{hist,...x}=S;return JSON.stringify(x)};
 const push=()=>[...S.hist,snap()].slice(-200);
 const toast=m=>{$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2800)};
-const show=v=>{view=v;document.documentElement.dataset.ed=(v==="setup"?D:S).ed;$("setup").hidden=v!=="setup";$("game").hidden=v!=="game";v==="setup"?drawSetup():draw()};
+const show=v=>{view=v;document.documentElement.dataset.ed=(v==="setup"?D:S).ed;$("setup").hidden=v!=="setup";$("game").hidden=v!=="game";if(v==="setup")drawSetup();else{draw();place()}};
 const sameTable=()=>S&&S.ed===D.ed&&S.n===D.n;
 
 // Window order: middle of the house first, so all lit ones stay in view.
@@ -370,20 +379,22 @@ const trio=P=>P.map((x,k)=>`<div>${art(x.pic)}<b>${x.name||"?"}</b><small>${x.na
 function draw(){
   document.documentElement.dataset.ed=S.ed;
   const cats=ED[S.ed].cats,res=solveNow(),P=predict(res),old=document.activeElement?.id;
-  const list=cats[tab],base=cats.slice(0,tab).flat().length;
-  $("grid").className=(list.length>6?"nine":"six")+(S.n>4?" many":"");
-  let h=`<thead><tr><th>${["Suspects","Weapons","Rooms"][tab]}</th>${S.names.map((_,p)=>`<th>${esc(nameOf(S,p))}<small>${res?res.filter(r=>r[p]===true).length:0}/${S.hands[p]}</small></th>`).join("")}</tr></thead><tbody>`;
-  list.forEach((name,i)=>{
-    const id=base+i,m=S.marks[id]||{},r=res?res[id]:[],no=Object.values(m).includes(false),kill=r[S.n]===true;
-    h+=`<tr class="${kill?"murder":r.slice(0,S.n).includes(true)?"held":""}"><th><span>${art(scene(tab,i,S.ed),"0 8 48 48")}<span>${name}${kill?"<small>Murder card</small>":""}</span></span></th>`;
-    for(let p=0;p<S.n;p++){
-      const mine=m[p]!==undefined,v=mine?m[p]:r[p]??null,on=sel&&sel.c===id&&sel.p===p;
-      const cl=v===true?"yes":v===false?"no":no?"maybe":"";
-      h+=`<td><button id="c${id}-${p}" data-c="${id}" data-p="${p}" aria-pressed="${!!on}" class="${cl}${v!==null&&!mine?" auto":""}${on?" sel":""}" aria-label="${esc(nameOf(S,p))}, ${name}: ${v===true?"has it":v===false?"does not have it":no?"might have it":"unknown"}">${v===true?"✓":v===false?"✗":no?"?":""}</button></td>`;
-    }
-    h+="</tr>";
+  let base=0;
+  cats.forEach((list,k)=>{
+    let h=`<thead><tr><th>${["Suspects","Weapons","Rooms"][k]}</th>${S.names.map((_,p)=>`<th>${esc(nameOf(S,p))}<small>${res?res.filter(r=>r[p]===true).length:0}/${S.hands[p]}</small></th>`).join("")}</tr></thead><tbody>`;
+    list.forEach((name,i)=>{
+      const id=base+i,m=S.marks[id]||{},r=res?res[id]:[],no=Object.values(m).includes(false),kill=r[S.n]===true;
+      h+=`<tr class="${kill?"murder":r.slice(0,S.n).includes(true)?"held":""}"><th><span>${art(scene(k,i,S.ed),"0 8 48 48")}<span>${name}${kill?"<small>Murder card</small>":""}</span></span></th>`;
+      for(let p=0;p<S.n;p++){
+        const mine=m[p]!==undefined,v=mine?m[p]:r[p]??null,on=sel&&sel.c===id&&sel.p===p;
+        const cl=v===true?"yes":v===false?"no":no?"maybe":"";
+        h+=`<td><button id="c${id}-${p}" data-c="${id}" data-p="${p}" aria-pressed="${!!on}" class="${cl}${v!==null&&!mine?" auto":""}${on?" sel":""}" aria-label="${esc(nameOf(S,p))}, ${name}: ${v===true?"has it":v===false?"does not have it":no?"might have it":"unknown"}">${v===true?"✓":v===false?"✗":no?"?":""}</button></td>`;
+      }
+      h+="</tr>";
+    });
+    $("g"+k).className=(list.length>6?"nine":"six")+(S.n>4?" many":"");
+    $("g"+k).innerHTML=h+"</tbody>";base+=list.length;
   });
-  $("grid").innerHTML=h+"</tbody>";
   $("file").innerHTML=P.map((x,k)=>`<button id="tab-${k}" role="tab" data-k="${k}" aria-selected="${tab===k}" class="${x.name?"got":""}">${art(x.pic)}<span><b>${x.name||["Suspect","Weapon","Room"][k]}</b>${x.name?"":`<small>${x.left} left</small>`}</span></button>`).join("");
   if(old&&/^(c\d|tab-)/.test(old))$(old)?.focus({preventScroll:true});
     $("undo").disabled=!S.hist.length;
@@ -400,12 +411,28 @@ function drawPens(res){
   Y.disabled=!ok(true);N.disabled=!ok(false);
   if(cur===true)Y.textContent="Clear green";if(cur===false)N.textContent="Clear red";
 }
-$("grid").onclick=e=>{
+$("sheet").onclick=e=>{
   const b=e.target.closest("button");if(!b)return;
   const c=+b.dataset.c,p=+b.dataset.p;
   sel=sel&&sel.c===c&&sel.p===p?null:{c,p};draw();
 };
-$("file").onclick=e=>{const b=e.target.closest("button");if(b){tab=+b.dataset.k;sel=null;$("sheet").scrollTop=0;draw()}};
+// Swipe between suspects, weapons and rooms. The tabs follow the page, and tapping a tab moves the page.
+let goal=null;
+const calm=matchMedia("(prefers-reduced-motion:reduce)");
+const place=()=>{$("sheet").scrollLeft=tab*$("sheet").clientWidth};
+const setTab=k=>{
+  if(k===tab)return;tab=k;
+  document.querySelectorAll("#file button").forEach((b,i)=>b.setAttribute("aria-selected",i===k));
+  if(sel){const b=$(`c${sel.c}-${sel.p}`);b?.classList.remove("sel");b?.setAttribute("aria-pressed","false");sel=null;drawPens(solveNow())}
+};
+$("sheet").addEventListener("scroll",()=>{
+  const w=$("sheet").clientWidth;if(!w)return;const at=$("sheet").scrollLeft/w,k=Math.min(2,Math.max(0,Math.round(at)));
+  if(goal!==null){if(Math.abs(at-goal)<.02)goal=null;return}
+  setTab(k);
+},{passive:true});
+$("sheet").addEventListener("pointerdown",()=>{goal=null});
+$("file").onclick=e=>{const b=e.target.closest("button");if(!b)return;const k=+b.dataset.k;if(k===tab)return;setTab(k);goal=k;$("sheet").scrollTo({left:k*$("sheet").clientWidth,behavior:calm.matches?"auto":"smooth"})};
+let sw=0;new ResizeObserver(()=>{const w=$("sheet").clientWidth;if(w&&w!==sw){sw=w;place()}}).observe($("sheet"));
 // Apply a change, or refuse it if no possible deal fits.
 function commit(marks,cl){
   const a=solveNow(),was=predict(a),old=S,next={...S,marks,clues:cl};
@@ -502,7 +529,31 @@ $("menu").onclick=()=>$("mdlg").showModal();
 $("mclose").onclick=()=>$("mdlg").close();
 $("sclose").onclick=()=>$("sdlg").close();
 $("mset").onclick=()=>{$("mdlg").close();D=copy({...S,hist:[]});step=1;show("setup")};
-$("mnew").onclick=()=>{$("mdlg").close();S={...S,hist:push(),marks:{},clues:[]};sel=null;tab=0;save();draw();$("sheet").scrollTop=0;toast("New game started. Undo brings the old one back.")};
+$("mnew").onclick=()=>{$("mdlg").close();S={...S,hist:push(),marks:{},clues:[]};sel=null;tab=0;save();draw();place();document.querySelectorAll(".pane").forEach(x=>x.scrollTop=0);toast("New game started. Undo brings the old one back.")};
+
+// Sideways swipe on an area: go(1) for next, go(-1) for back. Mostly vertical moves are left to scroll.
+const swipe=(el,go)=>{
+  let a=null;
+  el.addEventListener("touchstart",e=>{const t=e.touches[0];a=e.touches.length===1&&!e.target.closest("input,select")?[t.clientX,t.clientY]:null},{passive:true});
+  el.addEventListener("touchend",e=>{if(!a)return;const t=e.changedTouches[0],x=t.clientX-a[0],y=t.clientY-a[1];a=null;if(Math.abs(x)>45&&Math.abs(x)>Math.abs(y)*1.5)go(x<0?1:-1)},{passive:true});
+  el.addEventListener("touchcancel",()=>a=null,{passive:true});
+};
+const slide=(el,d)=>{el.classList.remove("inR","inL");void el.offsetWidth;el.classList.add(d>0?"inR":"inL")};
+swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;step=n;drawSetup();slide($("st"+n),d)});
+// Prediction pages: suspects, weapons, rooms, constraints.
+const page=d=>{const at=seg==="odds"?pk:3,n=Math.min(3,Math.max(0,at+d));if(n===at)return;if(n===3)seg="con";else{seg="odds";pk=n}drawPred();$("pbox").scrollTop=0;slide($("pbox"),d)};
+swipe($("ptrio"),page);swipe($("pbox"),page);
+// Drag a sheet down by its handle to close it.
+document.querySelectorAll("dialog").forEach(d=>{
+  const g=d.querySelector(".grab");let y=null;
+  g.addEventListener("pointerdown",e=>{y=e.clientY;g.setPointerCapture(e.pointerId);d.style.animation="none"});
+  g.addEventListener("pointermove",e=>{if(y!==null)d.style.transform=`translateY(${Math.max(0,e.clientY-y)}px)`});
+  const end=e=>{if(y===null)return;const m=e.type==="pointerup"?e.clientY-y:0;y=null;d.style.transform="";if(m>80)d.close()};
+  g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
+  d.addEventListener("close",()=>{d.style.animation="";d.style.transform=""});
+  d.addEventListener("click",e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()});
+});
+for(const x of["selectstart","contextmenu","dragstart"])document.addEventListener(x,e=>{if(!e.target.closest?.("input"))e.preventDefault()});
 
 const start=d=>{
   try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&ED[s.ed]&&s.names&&s.hands)S=s}catch(e){}
