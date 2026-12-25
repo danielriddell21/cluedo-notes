@@ -95,12 +95,12 @@ button{cursor:pointer;touch-action:manipulation}
   table{width:100%;height:100%;border-collapse:separate;border-spacing:0;table-layout:fixed}
   thead th{position:sticky;top:0;z-index:2;background:var(--ink);color:var(--pale);padding:5px 2px;height:44px;font-size:14px;line-height:1.15;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   thead small{display:block;font-size:13px;font-weight:500;opacity:.85}
-  th:first-child{width:39%;text-align:left;padding-left:8px}
-  tbody th{font-weight:700;font-size:16px;line-height:1.1}
+  th:first-child{width:41%;text-align:left;padding-left:8px}
+  tbody th{font-weight:700;font-size:15px;line-height:1.1}
   tbody td,tbody th{border-bottom:1px solid var(--rule);padding:2px}
   tbody th>span{display:flex;align-items:center;gap:7px}
   tbody svg{flex:none;width:var(--art);height:var(--art);border-radius:5px;box-shadow:0 1px 3px #2a171299}
-  .six{--art:54px;--cell:52px}.nine{--art:40px;--cell:42px}.many{--art:36px}.many tbody th{font-size:15px}
+  .six{--art:46px;--cell:52px}.nine{--art:38px;--cell:42px}.many{--art:34px}.many th:first-child{width:39%}.many tbody th{font-size:14px}
   .held>th>span{opacity:.5;text-decoration:line-through}
   .murder>th{background:#6d1426;color:var(--pale)}.murder>td{background:#6d1426}
   .murder small{display:block;font-weight:500;font-size:13px}
@@ -112,7 +112,7 @@ button{cursor:pointer;touch-action:manipulation}
   #hint{grid-column:1/-1;text-align:center;font-size:15px;line-height:1.2;color:var(--brass)}
   #pens button{height:52px;border-radius:6px;border:3px solid transparent;color:#fff;font-weight:800;font-size:18px}
   #pens button:disabled{background:#4a3a36;color:#b9a79c;cursor:default}
-  #toast{position:fixed;left:50%;bottom:104px;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
+  #toast{position:fixed;left:50%;bottom:18px;pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
   </style>
   <div class="sheet" id="sheet"><table id="grid"></table></div>
   <div id="pens" role="group" aria-label="Mark selected cell"><div id="hint" role="status"></div><button class="yes" id="penY" disabled>✓ Has it</button><button class="no" id="penN" disabled>✗ Hasn't got it</button></div>
