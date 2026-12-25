@@ -146,22 +146,27 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 .trio>*{position:relative}.trio button{font:inherit;border:3px solid transparent;background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 5px 8px;line-height:1.15}.trio button[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--deep) inset}.trio .short svg{aspect-ratio:1}
 .trio select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:#000}
 #pdlg,#cdlg{max-height:calc(100% - 12px);overflow-x:hidden;overflow-y:auto}
-.seg{display:grid;grid-template-columns:1fr 1fr;margin-bottom:10px}.seg button{min-height:44px;border:1px solid var(--brass);background:none;color:var(--brass);font-weight:700}.seg [aria-pressed=true]{background:var(--brass);color:var(--deep)}
+#info{position:absolute;top:14px;right:10px;width:48px;height:48px;padding:0;border:0;background:none;color:var(--brass);display:grid;place-items:center}#info svg{width:30px;height:30px}
+#idlg{height:100%;max-height:100%;max-width:720px;border-width:0;border-radius:0;overflow:hidden}#idlg[open]{display:flex;flex-direction:column}#idlg .grab,#idlg .btn{flex:none}
+#ibox{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;font-size:17px;line-height:1.3}
+#ibox .pl{border-top:1px solid var(--line);padding:9px 0}#ibox .pl p{margin:0}
+#ibox .has{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}#ibox .has span{display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:5px;padding:3px 9px 3px 3px;font-size:15px;font-weight:700}#ibox .has svg{width:30px;height:30px;border-radius:3px}
 #pbox{height:min(300px,40vh);overflow:auto;overscroll-behavior:none;touch-action:pan-y;font-size:16px;line-height:1.25}
 #pbox .odd{display:grid;grid-template-columns:126px minmax(0,1fr) 44px;white-space:nowrap;font-size:15px;gap:8px;align-items:center;height:31px}#pbox .odd i{height:14px;border-radius:3px;background:var(--deep);overflow:hidden}#pbox .odd i::before{content:"";display:block;height:100%;width:var(--w);background:var(--brass)}#pbox .odd b{text-align:right}#pbox .out{opacity:.45}
-#pbox h3{font-size:16px;color:var(--brass);margin:10px 0 4px}#pbox h3:first-child{margin-top:0}#pbox p{margin:0 0 6px}
-#pbox .cl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}#pbox .cl span{flex:1;padding:6px 0}#pbox .cl button{min-height:44px;border:0;background:none;color:var(--brass);font-weight:700}
+#ibox h3{font-size:19px;color:var(--brass);margin:18px 0 6px}#ibox h3:first-child{margin-top:0}#ibox p{margin:0 0 6px}
+#ibox .cl{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line)}#ibox .cl span{flex:1;padding:6px 0}#ibox .cl button{min-height:44px;border:0;background:none;color:var(--brass);font-weight:700}
 #pmsg{display:block;margin:-4px 0 10px;line-height:1.25}
 .duo{display:grid;grid-template-columns:minmax(0,1fr) 92px 92px;gap:6px;align-items:center;margin-bottom:6px}.duo b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.duo button{height:44px;border:0;border-radius:5px;background:var(--wine2);font-weight:700;font-size:15px}.duo .yes[aria-pressed=true]{background:var(--green);color:#fff}.duo .no[aria-pressed=true]{background:var(--red);color:#fff}
 dialog .go .btn{margin-top:4px}
 #ans{font-size:23px;font-weight:700;line-height:1.3;margin:0 0 8px}
 </style>
 <dialog id="mdlg" aria-labelledby="mh"><div class="grab"><h2 id="mh">Menu</h2></div>
-<ul><li>Swipe left or right to change page. Drag a panel down to close it.</li><li>Tap a cell, then green or red. Same colour again clears it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards.</li></ul>
+<ul><li>Swipe left or right to change page. Drag a panel down to close it.</li><li>Tap a cell, then green or red. Same colour again clears it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards. Its info button lists the constraints.</li></ul>
 <button class="btn main" id="mclose">Back to game</button><button class="btn" id="mset">Edit players or edition</button><button class="btn" id="mnew">New game, same players</button>
 <p style="margin:14px 0 0;font-size:14px">Unofficial fan tool. Not made by Hasbro.</p></dialog>
-<dialog id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><div class="trio" id="ptrio"></div><b id="pmsg"></b>
-<div class="seg"><button id="so">Odds</button><button id="sc">Constraints</button></div><div id="pbox"></div><button class="btn main" id="pclose">Back to game</button></dialog>
+<dialog id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><button id="info" aria-label="Show constraints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.1"/></svg></button><div class="trio" id="ptrio"></div><b id="pmsg"></b>
+<div id="pbox"></div><button class="btn main" id="pclose">Back to game</button></dialog>
+<dialog id="idlg" aria-labelledby="ih"><div class="grab"><h2 id="ih">Constraints</h2></div><div id="ibox"></div><button class="btn main" id="iclose">Back to prediction</button></dialog>
 <dialog id="cdlg" aria-labelledby="ch"><div class="grab"><h2 id="ch">Add clue</h2></div><p style="margin:-6px 0 10px;line-height:1.25">Someone made a suggestion. Tap each card to set it, then say who showed one.</p><div class="trio" id="ctrio"></div><div id="cwho"></div><p id="cerr" role="status" style="margin:0;color:#ffb3a6;font-weight:700"></p><div class="go"><button class="btn" id="cclose">Cancel</button><button class="btn main" id="csave" disabled>Save clue</button></div></dialog>
 <dialog id="sdlg" aria-labelledby="sh"><div class="grab"><h2 id="sh">Case solved</h2></div><div class="trio" id="strio"></div><p id="ans"></p><p style="margin:0">Make your accusation.</p><button class="btn main" id="sclose">Close</button></dialog>
 
@@ -455,11 +460,11 @@ function mark(v){
 }
 $("penY").onclick=()=>mark(true);
 $("penN").onclick=()=>mark(false);
-let seg="odds",pk=0,best={};
+let pk=0,best={};
 function drawPred(){
   const res=solveNow();if(!res)return;
   const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1);
-  $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${seg==="odds"&&pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
+  $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
   // Best full accusation: test combinations of the leading cards together, since clues link them.
   if(K.every(x=>x.top.v===1))$("pmsg").textContent="All three certain. Make your accusation.";
   else if(clear&&res.exact){
@@ -476,24 +481,27 @@ function drawPred(){
     }
     $("pmsg").textContent=best.c?`Best accusation: ${best.c.map(y=>y.name).join(", ")} (${pc(best.v)})`:"Best guess for each card.";
   }else $("pmsg").textContent=clear?"Best guess for each card.":"? means no clear favourite yet.";
-  $("so").setAttribute("aria-pressed",seg==="odds");$("sc").setAttribute("aria-pressed",seg!=="odds");
-  if(seg==="odds"){$("pbox").innerHTML=K[pk].L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("");return}
+  $("pbox").innerHTML=K[pk].L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("");
+}
+function drawInfo(){
+  const res=solveNow();if(!res)return;
+  const cats=ED[S.ed].cats,flat=cats.flat(),pic=cats.flatMap((l,k)=>l.map((_,i)=>art(scene(k,i,S.ed),"0 8 48 48")));
   let h=`<h3>Rules</h3><p>1 suspect, 1 weapon and 1 room in the envelope. Every other card is in one hand.</p><h3>Players</h3>`;
   for(let p=0;p<S.n;p++){
-    const has=flat.filter((_,c)=>res[c][p]===true),may=flat.filter((_,c)=>res[c][p]===null).length,need=S.hands[p]-has.length;
-    h+=`<p><b>${esc(nameOf(S,p))}</b>: ${has.length?"has "+has.join(", ")+". ":""}${need?`${need} unknown, from ${may} possible cards.`:"Hand fully known."}</p>`;
+    const has=flat.map((_,c)=>c).filter(c=>res[c][p]===true),may=res.filter(x=>x[p]===null).length,need=S.hands[p]-has.length;
+    h+=`<div class="pl"><p><b>${esc(nameOf(S,p))}</b>: ${need?`${need} of ${S.hands[p]} cards unknown, from ${may} possible.`:"hand fully known."}</p>${has.length?`<div class="has">${has.map(c=>`<span>${pic[c]}${flat[c]}</span>`).join("")}</div>`:""}</div>`;
   }
   h+=`<h3>Clues</h3>`+(clues(S).length?clues(S).map((q,i)=>{
     const got=q.cards.filter(c=>res[c][q.p]===true),left=q.cards.filter(c=>res[c][q.p]!==false);
     return`<div class="cl"><span><b>${esc(nameOf(S,q.p))}</b> ${got.length?"has "+got.map(c=>flat[c]).join(" and "):"has "+left.map(c=>flat[c]).join(" or ")}</span><button data-del="${i}" aria-label="Remove clue ${i+1}">Remove</button></div>`}).join(""):`<p>None yet. Use Add clue when someone shows a card.</p>`);
   h+=`<h3>Method</h3><p>${res.exact?`Counted all ${res.total.toLocaleString("en-GB")} possible deals.`:"Too many deals to count with every clue, so odds are estimated from random fitting deals."} Each is treated as equally likely.</p>`;
-  $("pbox").innerHTML=h;
+  $("ibox").innerHTML=h;
 }
-$("pred").onclick=()=>{pk=tab;seg="odds";drawPred();$("pdlg").showModal()};
-$("ptrio").onclick=e=>{const b=e.target.closest("button");if(b){pk=+b.dataset.k;seg="odds";drawPred();$("pk-"+pk).focus()}};
-$("so").onclick=()=>{seg="odds";drawPred();$("pbox").scrollTop=0};
-$("sc").onclick=()=>{seg="con";drawPred();$("pbox").scrollTop=0};
-$("pbox").onclick=e=>{const i=e.target.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawPred()}};
+$("pred").onclick=()=>{pk=tab;drawPred();$("pdlg").showModal()};
+$("ptrio").onclick=e=>{const b=e.target.closest("button");if(b){pk=+b.dataset.k;drawPred();$("pk-"+pk).focus()}};
+$("info").onclick=()=>{drawInfo();$("idlg").showModal();$("ibox").scrollTop=0};
+$("iclose").onclick=()=>$("idlg").close();
+$("ibox").onclick=e=>{const i=e.target.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred()}};
 // Add clue
 let C={cards:[null,null,null],who:{}};
 function drawClue(){
@@ -540,8 +548,8 @@ const swipe=(el,go)=>{
 };
 const slide=(el,d)=>{el.classList.remove("inR","inL");void el.offsetWidth;el.classList.add(d>0?"inR":"inL")};
 swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;step=n;drawSetup();slide($("st"+n),d)});
-// Prediction pages: suspects, weapons, rooms, constraints.
-const page=d=>{const at=seg==="odds"?pk:3,n=Math.min(3,Math.max(0,at+d));if(n===at)return;if(n===3)seg="con";else{seg="odds";pk=n}drawPred();$("pbox").scrollTop=0;slide($("pbox"),d)};
+// Prediction pages: suspects, weapons, rooms.
+const page=d=>{const n=Math.min(2,Math.max(0,pk+d));if(n===pk)return;pk=n;drawPred();$("pbox").scrollTop=0;slide($("pbox"),d)};
 swipe($("ptrio"),page);swipe($("pbox"),page);
 // Drag a sheet down by its handle to close it.
 document.querySelectorAll("dialog").forEach(d=>{
