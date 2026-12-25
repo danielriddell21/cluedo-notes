@@ -148,7 +148,7 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
   #pens.below::after{bottom:auto;top:-9px;rotate:225deg}
   #pens button{height:54px;border-radius:7px;border:0;color:#fff;font-weight:800;font-size:18px}
   #pens button:disabled{background:#4a3a36;color:#b9a79c;cursor:default}
-  #toast{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:5;text-align:center}
+  #toast{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));pointer-events:none;translate:-50% 0;width:max-content;max-width:calc(100% - 32px);background:var(--deep);border:1px solid var(--brass);border-radius:6px;padding:10px 14px;z-index:20;text-align:center}
   </style>
   <table id="hd"></table>
   <div class="sheet" id="sheet"><div class="strip" id="pages"><div class="pane"><table id="g0"></table></div><div class="pane"><table id="g1"></table></div><div class="pane"><table id="g2"></table></div></div></div>
@@ -158,21 +158,20 @@ button{cursor:pointer;touch-action:manipulation;position:relative}
 
 <style>
 dialog{border:1px solid var(--brass);background:var(--wine);color:var(--pale)}
-dialog::backdrop{height:var(--H)}
-dialog,#pdlg,#cdlg{width:100%;max-width:520px;top:var(--H);bottom:auto;translate:0 -100%;margin:0 auto;border-width:1px 1px 0;border-radius:18px 18px 0 0;padding:0 16px max(16px,env(safe-area-inset-bottom,0px));overscroll-behavior:none}
-dialog{will-change:transform}
-dialog[open]{animation:up .24s ease-out}@keyframes up{from{transform:translate3d(0,100%,0)}}
+/* Panels are laid out in advance and wait just below the screen, so opening one only moves it. */
+dialog,dialog:not([open]){display:block}
+dialog{position:absolute;inset:auto 0 0;z-index:11;width:100%;max-width:520px;max-height:calc(var(--H) - 12px - env(safe-area-inset-top,0px));margin:0 auto;overflow:hidden auto;overscroll-behavior:none;border-width:1px 1px 0;border-radius:18px 18px 0 0;padding:0 16px max(16px,env(safe-area-inset-bottom,0px));will-change:transform;backface-visibility:hidden;visibility:hidden;transform:translate3d(0,102%,0);transition:transform .26s cubic-bezier(.2,.8,.3,1),visibility 0s .26s}
+dialog[open]{visibility:visible;transform:translate3d(0,0,0);transition-delay:0s}
+#dim{position:absolute;inset:0;z-index:10;background:#120307cc;opacity:0;pointer-events:none;will-change:opacity;transition:opacity .26s}#dim.on{opacity:1;pointer-events:auto}
 .grab{touch-action:none;cursor:grab;padding:10px 0 1px;margin:0 -16px;padding-inline:16px}.grab::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--brass);opacity:.7;margin:0 auto 10px}
-dialog::backdrop{background:#120307cc}
 dialog h2{font-size:26px;color:var(--brass);margin-bottom:14px}
 dialog .btn{width:100%;margin-top:10px}
 dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 .trio{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.trio div{background:var(--paper);color:var(--ink);border-radius:7px;padding:6px 6px 8px;text-align:center;line-height:1.15}.trio svg{display:block;width:100%;height:auto;aspect-ratio:3/4;border-radius:4px;margin-bottom:6px}.trio small{display:block;font-size:13px}
 .trio>*{position:relative}.trio button{font:inherit;border:3px solid transparent;background:var(--paper);color:var(--ink);border-radius:7px;padding:5px 5px 8px;line-height:1.15}.trio button[aria-pressed=true]{border-color:var(--brass);box-shadow:0 0 0 2px var(--deep) inset}.trio .short svg{aspect-ratio:1}
 .trio select{position:absolute;inset:0;width:100%;height:100%;opacity:0;font-size:16px;color:#000}
-#pdlg,#cdlg{max-height:calc(var(--H) - 12px - env(safe-area-inset-top,0px));overflow-x:hidden;overflow-y:auto}
 #info{position:absolute;top:14px;right:10px;width:48px;height:48px;padding:0;border:0;background:none;color:var(--brass);display:grid;place-items:center}#info svg{width:30px;height:30px}
-#idlg{height:var(--H);max-height:var(--H);max-width:720px;border-width:0;border-radius:0;overflow:hidden}#idlg[open]{display:flex;flex-direction:column}#idlg .grab,#idlg .btn{flex:none}#idlg .grab{padding-top:calc(10px + env(safe-area-inset-top,0px))}
+dialog#idlg{z-index:12;height:var(--H);max-height:var(--H);max-width:720px;border-width:0;border-radius:0;overflow:hidden;display:flex;flex-direction:column}#idlg .grab,#idlg .btn{flex:none}#idlg .grab{padding-top:calc(10px + env(safe-area-inset-top,0px))}
 #ibox{flex:1;overflow-x:hidden;overflow-y:auto;overscroll-behavior:none;touch-action:pan-y;font-size:17px;line-height:1.3}
 #ibox .pl{border-top:1px solid var(--line);padding:9px 0}#ibox .pl p{margin:0}
 #ibox .has{display:flex;flex-wrap:wrap;gap:6px;margin-top:7px}#ibox .has span{display:flex;align-items:center;gap:6px;background:var(--paper);color:var(--ink);border-radius:5px;padding:3px 9px 3px 3px;font-size:15px;font-weight:700}#ibox .has svg{width:30px;height:30px;border-radius:3px}
@@ -185,15 +184,16 @@ dialog ul{margin:0 0 6px;padding-left:20px}dialog li{margin-bottom:5px}
 dialog .go .btn{margin-top:4px}
 #ans{font-size:23px;font-weight:700;line-height:1.3;margin:0 0 8px}
 </style>
-<dialog id="mdlg" aria-labelledby="mh"><div class="grab"><h2 id="mh">Menu</h2></div>
+<div id="dim"></div>
+<dialog tabindex="-1" id="mdlg" aria-labelledby="mh"><div class="grab"><h2 id="mh">Menu</h2></div>
 <ul><li>Swipe left or right to change page. Swipe a panel down to close it.</li><li>Tap a box, then the tick or cross beside it. Tap a marked box to clear it.</li><li>Bright cells are yours. Faded cells are worked out.</li><li>Orange ? means that player might have it.</li><li>Add clue logs a suggestion: who showed a card, who couldn't.</li><li>Prediction ranks the likeliest murder cards. Its info button lists the constraints.</li></ul>
 <button class="btn main" id="mclose">Back to game</button><button class="btn" id="mset">Edit players or edition</button><button class="btn" id="mnew">New game, same players</button><button class="btn" id="mhap" hidden></button>
-<p style="margin:14px 0 0;font-size:14px">Unofficial fan tool. Not made by Hasbro.</p></dialog>
-<dialog id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><button id="info" aria-label="Show constraints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.1"/></svg></button><div class="trio" id="ptrio"></div><b id="pmsg"></b>
+<p style="margin:14px 0 0;font-size:14px">Unofficial fan tool. Not made by Hasbro. v0.7.2</p></dialog>
+<dialog tabindex="-1" id="pdlg" aria-labelledby="ph"><div class="grab"><h2 id="ph">Prediction</h2></div><button id="info" aria-label="Show constraints"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 11v6M12 7v.1"/></svg></button><div class="trio" id="ptrio"></div><b id="pmsg"></b>
 <div id="pbox"><div class="strip" id="oddsw"></div></div><button class="btn main" id="pclose">Back to game</button></dialog>
-<dialog id="idlg" aria-labelledby="ih"><div class="grab"><h2 id="ih">Constraints</h2></div><div id="ibox"></div><button class="btn main" id="iclose">Back to prediction</button></dialog>
-<dialog id="cdlg" aria-labelledby="ch"><div class="grab"><h2 id="ch">Add clue</h2></div><p style="margin:-6px 0 10px;line-height:1.25">Someone made a suggestion. Tap each card to set it, then say who showed one.</p><div class="trio" id="ctrio"></div><div id="cwho"></div><p id="cerr" role="status" style="margin:0;color:#ffb3a6;font-weight:700"></p><div class="go"><button class="btn" id="cclose">Cancel</button><button class="btn main" id="csave" disabled>Save clue</button></div></dialog>
-<dialog id="sdlg" aria-labelledby="sh"><div class="grab"><h2 id="sh">Case solved</h2></div><div class="trio" id="strio"></div><p id="ans"></p><p style="margin:0">Make your accusation.</p><button class="btn main" id="sclose">Close</button></dialog>
+<dialog tabindex="-1" id="idlg" aria-labelledby="ih"><div class="grab"><h2 id="ih">Constraints</h2></div><div id="ibox"></div><button class="btn main" id="iclose">Back to prediction</button></dialog>
+<dialog tabindex="-1" id="cdlg" aria-labelledby="ch"><div class="grab"><h2 id="ch">Add clue</h2></div><p style="margin:-6px 0 10px;line-height:1.25">Someone made a suggestion. Tap each card to set it, then say who showed one.</p><div class="trio" id="ctrio"></div><div id="cwho"></div><p id="cerr" role="status" style="margin:0;color:#ffb3a6;font-weight:700"></p><div class="go"><button class="btn" id="cclose">Cancel</button><button class="btn main" id="csave" disabled>Save clue</button></div></dialog>
+<dialog tabindex="-1" id="sdlg" aria-labelledby="sh"><div class="grab"><h2 id="sh">Case solved</h2></div><div class="trio" id="strio"></div><p id="ans"></p><p style="margin:0">Make your accusation.</p><button class="btn main" id="sclose">Close</button></dialog>
 
 <script id="logic">
 // Quick check, ignoring clues: match every card to a hand or envelope slot.
@@ -384,6 +384,26 @@ document.addEventListener("click",e=>{if(e.target.closest?.("button"))buzz(8)},t
 const hapDraw=()=>{$("mhap").hidden=!CANVIB&&!CANSW;$("mhap").textContent="Haptics: "+(hapOn?"on":"off")};
 $("mhap").onclick=()=>{hapOn=!hapOn;try{localStorage.setItem(HAPKEY,hapOn?"on":"off")}catch(e){}hapDraw();hapSync();buzz(15)};
 hapDraw();hapSync();
+// Panels. Opening one just flips an attribute, which is far lighter on a phone than a browser modal.
+const up=[];
+const pop=id=>{
+  const d=$(id);if(d.open)return;
+  up.push({id,back:document.activeElement});d.style.transform=d.style.transition="";d.setAttribute("open","");$("dim").classList.add("on");d.focus({preventScroll:true});
+};
+const shut=id=>{
+  const i=up.findIndex(x=>x.id===id);if(i<0)return;const[{back}]=up.splice(i,1),d=$(id);
+  d.style.transform=d.style.transition="";d.removeAttribute("open");if(!up.length)$("dim").classList.remove("on");
+  if(back?.isConnected&&back!==document.body)back.focus({preventScroll:true});else d.blur();
+};
+$("dim").onclick=()=>shut(up.at(-1)?.id);
+document.addEventListener("keydown",e=>{
+  if(!up.length)return;const d=$(up.at(-1).id);
+  if(e.key==="Escape"){e.preventDefault();shut(d.id)}
+  if(e.key==="Tab"){ // keep the keyboard inside the open panel
+    const f=[...d.querySelectorAll("button:not(:disabled),select")].filter(x=>x.offsetParent),a=document.activeElement,i=f.indexOf(a),n=e.shiftKey?(i<=0?f.length-1:i-1):(i+1)%f.length;
+    e.preventDefault();f[n]?.focus();
+  }
+});
 const show=v=>{view=v;document.documentElement.dataset.ed=(v==="setup"?D:S).ed;$("setup").hidden=v!=="setup";$("game").hidden=v!=="game";if(v==="setup")drawSetup();else{draw();place()}};
 const sameTable=()=>S&&S.ed===D.ed&&S.n===D.n;
 
@@ -434,6 +454,13 @@ const solveFor=s=>{
   if(memo.size>12)memo.delete(memo.keys().next().value);
   return v;
 };
+// Draws Prediction and Add clue in a quiet moment, so they only have to slide up when asked for.
+let rt=0,clueNew=false;
+const ready=()=>{clearTimeout(rt);rt=setTimeout(()=>{
+  if(view!=="game")return;if(up.length){ready();return}
+  const k=keyFor(S);if(drawn!==k){pk=tab;drawPred();drawn=k}
+  if(!clueNew)newClue();
+},350)};
 const PAGES=["Suspects","Weapons","Rooms"];
 const solveNow=()=>solveFor(S);
 const pc=v=>v>=1?"100%":v<=0?"0%":v<.01?"<1%":Math.min(99,Math.round(v*100))+"%";
@@ -448,7 +475,7 @@ const rank=res=>{let c=0;return ED[S.ed].cats.map((list,k)=>{
 const trio=P=>P.map((x,k)=>`<div>${art(x.pic)}<b>${x.name||"?"}</b><small>${x.name?"Certain":x.left+" possible"}</small></div>`).join("");
 const put=(el,t)=>{if(el.firstChild?.nodeType===3){if(el.firstChild.data!==t)el.firstChild.data=t}else if(t)el.prepend(t)};
 const setCls=(el,c)=>{if(el.className!==c)el.className=c};
-let built="";
+let built="",clueFor="";
 // Lays out the grid once per game. After that draw() only touches what changed.
 function build(){
   const cats=ED[S.ed].cats;let base=0;
@@ -465,6 +492,7 @@ function draw(){
   document.documentElement.dataset.ed=S.ed;
   const cats=ED[S.ed].cats,flat=cats.flat(),res=solveNow(),P=predict(res),key=S.ed+S.n;
   if(built!==key){build();built=key}
+  const who=S.ed+S.names.map((_,p)=>nameOf(S,p)).join();if(who!==clueFor){clueFor=who;clueNew=false}
   $("hdl").textContent=PAGES[tab];
   S.names.forEach((_,p)=>{const h=$("h"+p);h.firstChild.textContent=nameOf(S,p);h.lastChild.textContent=(res?res.filter(r=>r[p]===true).length:0)+"/"+S.hands[p]});
   flat.forEach((name,id)=>{
@@ -486,7 +514,7 @@ function draw(){
     const sm=b.querySelector("small");sm.hidden=!!x.name;sm.textContent=x.left+" left";
   });
   $("undo").disabled=!S.hist.length;
-  drawPens();
+  drawPens();ready();
   return P;
 }
 // The tick and cross open right beside the picked cell.
@@ -565,7 +593,7 @@ function commit(marks,cl){
   if(!solveFor(next))return false;
   S={...next,hist:push()};sel=null;save();
   const P=draw(),b=solveNow(),hits=P.filter((x,k)=>x.name&&!was[k].name),flat=ED[S.ed].cats.flat();
-  if(hits.length&&P.every(x=>x.name)){$("strio").innerHTML=trio(P);buzz([20,40,20,40,90]);$("ans").textContent=`${P[0].name}, with the ${P[1].name}, in the ${P[2].name}.`;$("sdlg").showModal()}
+  if(hits.length&&P.every(x=>x.name)){$("strio").innerHTML=trio(P);buzz([20,40,20,40,90]);$("ans").textContent=`${P[0].name}, with the ${P[1].name}, in the ${P[2].name}.`;pop("sdlg")}
   else if(hits.length)buzz([15,60,30]),toast(`Certain: ${hits.map(x=>x.name).join(" and ")} is a murder card.`);
   else if(a){
     const got=[];b.forEach((x,i)=>{for(let q=0;q<S.n;q++)if(x[q]===true&&a[i][q]!==true&&S.marks[i]?.[q]!==true)got.push(`${nameOf(S,q)} has ${flat[i]}`)});
@@ -581,7 +609,7 @@ function mark(v){
 }
 $("penY").onclick=()=>mark(true);
 $("penN").onclick=()=>mark(false);
-let pk=0,best={},asked="";
+let pk=0,best={},asked="",drawn="";
 // That search is slow on a phone, so it runs in a worker and the panel can open and move meanwhile.
 let brain=null;
 try{brain=new Worker(URL.createObjectURL(new Blob([$("logic").textContent+";onmessage=e=>postMessage({k:e.data.k,...bestTrio(...e.data.a)})"],{type:"text/javascript"})))}catch(e){}
@@ -629,11 +657,15 @@ function drawInfo(){
 const setPk=k=>{if(k===pk)return;pk=k;buzz(5);document.querySelectorAll("#ptrio button").forEach((b,i)=>b.setAttribute("aria-pressed",i===k))};
 const oddsPages=pager($("oddsw"),[$("pbox"),$("ptrio")],()=>pk,k=>setPk(k));
 const goPk=k=>{setPk(k);oddsPages.go(k)};
-$("pred").onclick=()=>{pk=tab;$("pdlg").showModal();drawPred()};
+$("pred").onclick=()=>{
+  pk=tab;const k=keyFor(S);
+  if(drawn!==k){drawPred();drawn=k}else{document.querySelectorAll("#ptrio button").forEach((b,i)=>b.setAttribute("aria-pressed",i===pk));oddsPages.go(pk,false)}
+  pop("pdlg");
+};
 $("ptrio").onclick=e=>{const b=e.target.closest("button");if(b)goPk(+b.dataset.k)};
-$("info").onclick=()=>{drawInfo();$("idlg").showModal();$("ibox").scrollTop=0};
-$("iclose").onclick=()=>$("idlg").close();
-$("ibox").onclick=e=>{const i=e.target.closest("button")?.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred()}};
+$("info").onclick=()=>{drawInfo();pop("idlg");$("ibox").scrollTop=0};
+$("iclose").onclick=()=>shut("idlg");
+$("ibox").onclick=e=>{const i=e.target.closest("button")?.dataset.del;if(i!==undefined){commit(S.marks,clues(S).filter((_,j)=>j!==+i));drawInfo();drawPred();drawn=keyFor(S)}};
 // Add clue
 let C={cards:[null,null,null],who:{}};
 function drawClue(){
@@ -645,15 +677,17 @@ function drawClue(){
   $("cerr").textContent="";
   $("csave").disabled=off||!Object.keys(C.who).length;
 }
-$("clue").onclick=()=>{C={cards:[null,null,null],who:{}};drawClue();$("cdlg").showModal()};
+const newClue=()=>{C={cards:[null,null,null],who:{}};drawClue();clueNew=true};
+$("clue").onclick=()=>{if(!clueNew)newClue();clueNew=false;pop("cdlg");ready()};
 $("ctrio").onchange=e=>{C.cards[e.target.dataset.k]=e.target.value===""?null:+e.target.value;const id=e.target.id;drawClue();$(id).focus()};
 $("cwho").onclick=e=>{
-  const b=e.target.closest("button");if(!b)return;const p=b.dataset.p,v=b.dataset.v==="1",id=b.id;
+  const b=e.target.closest("button");if(!b)return;const p=b.dataset.p,v=b.dataset.v==="1";
   if(C.who[p]===v)delete C.who[p];
   else{if(v)for(const q in C.who)if(C.who[q])delete C.who[q];C.who[p]=v}
-  drawClue();$(id).focus();
+  S.names.forEach((_,q)=>{$("cy-"+q).setAttribute("aria-pressed",C.who[q]===true);$("cn-"+q).setAttribute("aria-pressed",C.who[q]===false)});
+  $("cerr").textContent="";$("csave").disabled=!Object.keys(C.who).length;
 };
-$("cclose").onclick=()=>$("cdlg").close();
+$("cclose").onclick=()=>shut("cdlg");
 $("csave").onclick=()=>{
   const marks=copy(S.marks),cl=[...clues(S)];let bad=false;
   for(const p in C.who){
@@ -661,15 +695,15 @@ $("csave").onclick=()=>{
     else C.cards.forEach(c=>{if(marks[c]?.[p]===true)bad=true;(marks[c]??={})[p]=false});
   }
   if(bad||!solveFor({...S,marks,clues:cl})){$("cerr").textContent="Can't be: clashes with your other marks or clues.";return}
-  $("cdlg").close();commit(marks,cl);
+  shut("cdlg");commit(marks,cl);
 };
-$("pclose").onclick=()=>$("pdlg").close();
+$("pclose").onclick=()=>shut("pdlg");
 $("undo").onclick=()=>{if(!S.hist.length)return;const hist=[...S.hist];S={...JSON.parse(hist.pop()),hist};sel=null;save();draw()};
-$("menu").onclick=()=>$("mdlg").showModal();
-$("mclose").onclick=()=>$("mdlg").close();
-$("sclose").onclick=()=>$("sdlg").close();
-$("mset").onclick=()=>{$("mdlg").close();D=copy({...S,hist:[]});step=1;show("setup")};
-$("mnew").onclick=()=>{$("mdlg").close();S={...S,hist:push(),marks:{},clues:[]};sel=null;tab=0;save();draw();place();document.querySelectorAll(".pane").forEach(x=>x.scrollTop=0);toast("New game started. Undo brings the old one back.")};
+$("menu").onclick=()=>pop("mdlg");
+$("mclose").onclick=()=>shut("mdlg");
+$("sclose").onclick=()=>shut("sdlg");
+$("mset").onclick=()=>{shut("mdlg");D=copy({...S,hist:[]});step=1;show("setup")};
+$("mnew").onclick=()=>{shut("mdlg");S={...S,hist:push(),marks:{},clues:[]};sel=null;tab=0;save();draw();place();document.querySelectorAll(".pane").forEach(x=>x.scrollTop=0);toast("New game started. Undo brings the old one back.")};
 
 // Sideways swipe on an area: go(1) for next, go(-1) for back. Mostly vertical moves are left to scroll.
 const swipe=(el,go)=>{
@@ -702,8 +736,8 @@ swipe($("setup"),d=>{const n=Math.min(2,Math.max(1,step+d));if(n===step)return;s
 document.querySelectorAll("dialog").forEach(d=>{
   const g=d.querySelector(".grab");let y=null,a=null,on=false;
   let raf=0,at=0;
-  const move=v=>{at=Math.max(0,v);raf||=requestAnimationFrame(()=>{raf=0;d.style.animation="none";d.style.transform=`translate3d(0,${at}px,0)`})};
-  const drop=(v,ms)=>{cancelAnimationFrame(raf);raf=0;d.style.transform="";if(v>80||v>35&&v/ms>.5)d.close()};
+  const move=v=>{at=Math.max(0,v);raf||=requestAnimationFrame(()=>{raf=0;d.style.transition="none";d.style.transform=`translate3d(0,${at}px,0)`})};
+  const drop=(v,ms)=>{cancelAnimationFrame(raf);raf=0;if(v>80||v>35&&v/ms>.5)shut(d.id);else d.style.transform=d.style.transition=""};
   d.addEventListener("touchstart",e=>{
     on=false;a=null;if(e.touches.length!==1)return;
     for(let n=e.target;n&&n!==d.parentNode;n=n.parentElement)if(n.scrollTop>0)return;
@@ -715,13 +749,11 @@ document.querySelectorAll("dialog").forEach(d=>{
     if(e.cancelable)e.preventDefault();move(v);
   },{passive:false});
   d.addEventListener("touchend",e=>{if(a&&on)drop(e.changedTouches[0].clientY-a.y,e.timeStamp-a.t);a=null;on=false});
-  d.addEventListener("touchcancel",()=>{cancelAnimationFrame(raf);raf=0;if(on)d.style.transform="";a=null;on=false});
+  d.addEventListener("touchcancel",()=>{cancelAnimationFrame(raf);raf=0;if(on)d.style.transform=d.style.transition="";a=null;on=false});
   g.addEventListener("pointerdown",e=>{if(e.pointerType!=="mouse")return;y=e.clientY;g.setPointerCapture(e.pointerId)});
   g.addEventListener("pointermove",e=>{if(y!==null)move(e.clientY-y)});
   const end=e=>{if(y===null)return;const v=e.type==="pointerup"?e.clientY-y:0;y=null;drop(v,1e4)};
   g.addEventListener("pointerup",end);g.addEventListener("pointercancel",end);
-  d.addEventListener("close",()=>{d.style.animation="";d.style.transform=""});
-  d.addEventListener("click",e=>{if(e.target===d&&e.clientY<d.getBoundingClientRect().top)d.close()});
 });
 for(const x of["selectstart","contextmenu","dragstart"])document.addEventListener(x,e=>{if(!e.target.closest?.("input"))e.preventDefault()});
 
