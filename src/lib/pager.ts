@@ -13,8 +13,8 @@ export class Pager {
   #moving = false;
   #x = 0;
   #frame = 0;
-  #page: () => number;
-  #turn: (page: number) => void;
+  readonly #page: () => number;
+  readonly #turn: (page: number) => void;
 
   constructor(page: () => number, turn: (page: number) => void) {
     this.#page = page;

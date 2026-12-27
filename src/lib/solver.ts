@@ -70,6 +70,32 @@ function give({ n, hands, size, base, first, last }: Shape, card: number, holder
   return met * base + left * 2 + placed;
 }
 
+/** the states reached so far, and the ways to reach each */
+type States = { keys: number[]; ways: number[] };
+
+/** Deals one card to every holder who can have it, from every state. Null if that reaches more than `cap` states. */
+function deal(shape: Shape, card: number, holders: number[], { keys, ways }: States, clues: { gain: number[]; must: number }, cap: number): States & { moves: Move[] } | null {
+  const index = new Map<number, number>();
+  const next: States & { moves: Move[] } = { keys: [], ways: [], moves: [] };
+  for (let from = 0; from < keys.length; from++) {
+    for (const holder of holders) {
+      const key = give(shape, card, holder, keys[from], clues);
+      if (key < 0) continue;
+      let to = index.get(key);
+      if (to === undefined) {
+        to = next.keys.length;
+        if (to >= cap) return null;
+        index.set(key, to);
+        next.keys.push(key);
+        next.ways.push(0);
+      }
+      next.ways[to] += ways[from];
+      next.moves.push({ from, holder, to });
+    }
+  }
+  return next;
+}
+
 /**
  * Counts the deals card by card. A state is the cards each hand still needs, whether this category's murder card is placed,
  * and which clues are met, packed in one number. Returns null if there are more than `cap` states.
@@ -94,26 +120,10 @@ function countDeals(n: number, hands: number[], cats: string[][], can: boolean[]
     const must = bits(clues, (_, j) => lastCard[j] === card);
     const gain = size.map((_, p) => bits(clues, clue => clue.p === p && clue.cards.includes(card)));
     const holders = can[card].flatMap((ok, holder) => ok ? [holder] : []);
-    const index = new Map<number, number>(), nextKeys: number[] = [], nextWays: number[] = [], moves: Move[] = [];
-    for (let from = 0; from < keys.length; from++) {
-      for (const holder of holders) {
-        const key = give(shape, card, holder, keys[from], { gain, must });
-        if (key < 0) continue;
-        let to = index.get(key);
-        if (to === undefined) {
-          to = nextKeys.length;
-          if (to >= cap) return null;
-          index.set(key, to);
-          nextKeys.push(key);
-          nextWays.push(0);
-        }
-        nextWays[to] += ways[from];
-        moves.push({ from, holder, to });
-      }
-    }
-    layers.push({ ways, finish: [], moves });
-    keys = nextKeys;
-    ways = nextWays;
+    const next = deal(shape, card, holders, { keys, ways }, { gain, must }, cap);
+    if (!next) return null;
+    layers.push({ ways, finish: [], moves: next.moves });
+    ({ keys, ways } = next);
   }
   return { count: countBack(layers, n, ways.length), total: ways.reduce((a, b) => a + b, 0), sample: sampler(layers) };
 }
