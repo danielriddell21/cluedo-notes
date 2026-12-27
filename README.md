@@ -21,8 +21,16 @@ The solver counts every deal of the cards that fits the hand sizes, your marks a
 
 ## Development
 
-It's a single static page (`index.html`) with no build step. Open it locally or serve the folder with any static server. GitHub Pages serves it from the `trunk` branch root.
+Svelte 5 and TypeScript, built with Vite. It needs Node 22.18 or newer.
 
-`node tests/solver.mjs` checks the solver against a brute-force count.
+```
+npm ci
+npm run dev         # the app on your computer, updating as you save
+npm run check       # types
+npm test            # the solver, against a brute-force count
+npm run build       # what goes live, in dist/, then: npm run test:page
+```
+
+A push to `trunk` runs every test (`.github/workflows/tests.yml`). When they pass, `deploy-app.yml` beside it builds the app and puts it on GitHub Pages; when one fails, players keep the version they have.
 
 Unofficial and fan-made. Not made or endorsed by Hasbro.
