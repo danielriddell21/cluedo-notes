@@ -361,14 +361,14 @@ const clues=s=>s.clues||[];
 const total=s=>s.hands.reduce((a,b)=>a+b,0);
 let S=null, D=fresh("uk",4), tab=0, sel=null, step=1, view="setup", tt;
 
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{/* storage blocked or full: play on without saving */}};
 const snap=()=>{const{hist,...x}=S;return JSON.stringify(x)};
 const push=()=>[...S.hist,snap()].slice(-200);
 const toast=m=>{$("toast").textContent=m;$("toast").hidden=false;clearTimeout(tt);tt=setTimeout(()=>$("toast").hidden=true,2800)};
 // Haptics. Android vibrates; an iPhone only buzzes when a real tap lands on a switch, so each button gets an invisible one.
 const CANVIB=typeof navigator.vibrate==="function",CANSW=!CANVIB&&"switch" in HTMLInputElement.prototype,HAPKEY="cluedo-notes-haptics";
-let hapOn=true;try{hapOn=localStorage.getItem(HAPKEY)!=="off"}catch(e){}
-const buzz=p=>{if(CANVIB&&hapOn)try{navigator.vibrate(p)}catch(e){}};
+let hapOn=true;try{hapOn=localStorage.getItem(HAPKEY)!=="off"}catch{/* storage blocked: keep haptics on */}
+const buzz=p=>{if(CANVIB&&hapOn)try{navigator.vibrate(p)}catch{/* haptics are optional */}};
 const hapSync=()=>{
   if(!CANSW)return;
   if(!hapOn){document.querySelectorAll(".hp").forEach(x=>x.remove());return}
@@ -385,7 +385,7 @@ const hapSync=()=>{
 if(CANSW)new MutationObserver(hapSync).observe(document.body,{childList:true,subtree:true});
 document.addEventListener("click",e=>{if(e.target.closest?.("button"))buzz(8)},true);
 const hapDraw=()=>{$("mhap").hidden=!CANVIB&&!CANSW;$("mhap").textContent="Haptics: "+(hapOn?"on":"off")};
-$("mhap").onclick=()=>{hapOn=!hapOn;try{localStorage.setItem(HAPKEY,hapOn?"on":"off")}catch(e){}hapDraw();hapSync();buzz(15)};
+$("mhap").onclick=()=>{hapOn=!hapOn;try{localStorage.setItem(HAPKEY,hapOn?"on":"off")}catch{/* storage blocked: applies until the app closes */}hapDraw();hapSync();buzz(15)};
 hapDraw();hapSync();
 // Panels. Opening one just flips an attribute, which is far lighter on a phone than a browser modal.
 const up=[];
@@ -592,7 +592,7 @@ $("file").onclick=e=>{const b=e.target.closest("button");if(!b)return;setTab(+b.
 let sw="";new ResizeObserver(()=>{const w=$("sheet").clientWidth,k=w+"x"+$("sheet").clientHeight;if(w&&k!==sw){sw=k;place()}}).observe($("sheet"));
 // Apply a change, or refuse it if no possible deal fits.
 function commit(marks,cl){
-  const a=solveNow(),was=predict(a),old=S,next={...S,marks,clues:cl};
+  const a=solveNow(),was=predict(a),next={...S,marks,clues:cl};
   if(!solveFor(next))return false;
   S={...next,hist:push()};sel=null;save();
   const P=draw(),b=solveNow(),hits=P.filter((x,k)=>x.name&&!was[k].name),flat=ED[S.ed].cats.flat();
@@ -615,7 +615,7 @@ $("penN").onclick=()=>mark(false);
 let pk=0,best={},asked="",drawn="";
 // That search is slow on a phone, so it runs in a worker and the panel can open and move meanwhile.
 let brain=null;
-try{brain=new Worker(URL.createObjectURL(new Blob([$("logic").textContent+";onmessage=e=>postMessage({k:e.data.k,...bestTrio(...e.data.a)})"],{type:"text/javascript"})))}catch(e){}
+try{brain=new Worker(URL.createObjectURL(new Blob([$("logic").textContent+";onmessage=e=>postMessage({k:e.data.k,...bestTrio(...e.data.a)})"],{type:"text/javascript"})))}catch{/* no worker: askBest runs the search on the page instead */}
 const gotBest=b=>{if(b.k!==asked)return;asked="";best=b;if(S&&b.k===keyFor(S))drawMsg()};
 if(brain){brain.onmessage=e=>gotBest(e.data);brain.onerror=()=>{brain=null;asked=""}}
 const askBest=(k,a)=>{
@@ -637,8 +637,8 @@ function drawMsg(){
 }
 function drawPred(){
   const res=solveNow();if(!res)return;
-  const cats=ED[S.ed].cats,flat=cats.flat(),K=rank(res),clear=K.every(x=>x.tie===1);
-  $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,one?"0 8 48 48":"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
+  const K=rank(res);
+  $("ptrio").innerHTML=K.map(x=>{const one=x.tie===1;return`<button id="pk-${x.k}" class="short" data-k="${x.k}" aria-pressed="${pk===x.k}">${art(one?scene(x.k,x.top.i,S.ed):BACK,"0 8 48 48")}<b>${one?x.top.name:"?"}</b><small>${x.top.v===1?"Certain":one?pc(x.top.v)+" likely":x.tie+" tied"}</small></button>`}).join("");
   drawMsg();
   $("oddsw").innerHTML=K.map(k=>`<div class="odds">${k.L.map(x=>`<div class="odd${x.v?"":" out"}"><span>${x.name}</span><i style="--w:${x.v*100}%"></i><b>${pc(x.v)}</b></div>`).join("")}</div>`).join("");
   oddsPages.go(pk,false);oddsPages.tall();
@@ -778,7 +778,7 @@ document.addEventListener("scroll",()=>{if(!/INPUT/.test(document.activeElement?
 document.addEventListener("focusout",home);
 
 const start=d=>{
-  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&ED[s.ed]&&s.names&&s.hands)S=s}catch(e){}
+  try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&ED[s.ed]&&s.names&&s.hands)S=s}catch{/* unreadable save: start fresh */}
   if(!S&&d?.S)S=d.S;
   if(d?.D)D=d.D;
   tab=d?.tab|0;step=d?.step||1;
