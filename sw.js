@@ -44,7 +44,10 @@ async function font(req) {
   const hit = await caches.match(req, { ignoreVary: true });
   if (hit) return hit;
   const r = await fetch(req);
-  if (r.ok) (await caches.open(FONTS)).put(req, r.clone());
+  if (r.ok) {
+    const copy = r.clone();
+    caches.open(FONTS).then(c => c.put(req, copy)).catch(() => { /* storage full: the font still loads */ });
+  }
   return r;
 }
 
