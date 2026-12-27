@@ -18,6 +18,8 @@
   --line: #7d4b3a;
   --sky1: #0c2226;
   --sky2: #2c6663;
+  /* the real screen height. Installed on iPhone, 100% and fixed elements stop short by the status bar. */
+  --H: 100vh;
 }
 * {
   box-sizing: border-box;
@@ -25,10 +27,6 @@
 }
 [hidden] {
   display: none !important;
-}
-/* --H is the real screen height. Installed on iPhone, 100% and fixed elements stop short by the status bar. */
-:root {
-  --H: 100vh;
 }
 @supports (height: 100dvh) {
   :root {
@@ -59,6 +57,15 @@ body {
   user-select: none;
   -webkit-touch-callout: none;
   touch-action: manipulation;
+  margin: 0;
+  background: var(--wine)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M28 8q14 16 0 34-14-18 0-34zM28 42q-20-2-20-18M28 42q20-2 20-18M28 42v12M0 50q14 16 0 34M56 50q-14 16 0 34'/%3E%3Ccircle cx='28' cy='60' r='4'/%3E%3C/g%3E%3C/svg%3E");
+  color: var(--pale);
+  font:
+    500 17px/1.4 "Alegreya Sans",
+    system-ui,
+    sans-serif;
+  -webkit-tap-highlight-color: transparent;
 }
 *,
 *::before,
@@ -105,18 +112,6 @@ svg {
   --line: #476a8c;
   --sky1: #0b1d3a;
   --sky2: #3f6f96;
-}
-body {
-  margin: 0;
-  background: var(--wine)
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='56' height='84'%3E%3Cg fill='none' stroke='%23fff' stroke-opacity='.08' stroke-width='1.6'%3E%3Cpath d='M28 8q14 16 0 34-14-18 0-34zM28 42q-20-2-20-18M28 42q20-2 20-18M28 42v12M0 50q14 16 0 34M56 50q-14 16 0 34'/%3E%3Ccircle cx='28' cy='60' r='4'/%3E%3C/g%3E%3C/svg%3E");
-  color: var(--pale);
-  font:
-    500 17px/1.4 "Alegreya Sans",
-    system-ui,
-    sans-serif;
-  overflow: hidden;
-  -webkit-tap-highlight-color: transparent;
 }
 h1,
 h2,
@@ -247,13 +242,8 @@ button:disabled .hp {
   margin: 0 0 10px;
 }
 .eds {
-  margin-bottom: 18px;
-}
-.num {
-  margin-bottom: 20px;
-}
-.eds {
   display: grid;
+  margin-bottom: 18px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
 }
@@ -278,6 +268,7 @@ button:disabled .hp {
 }
 .num {
   display: grid;
+  margin-bottom: 20px;
   grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 8px;
 }
@@ -613,6 +604,7 @@ td .sel {
 }
 #pens {
   position: absolute;
+  margin: 0;
   z-index: 4;
   width: 236px;
   display: grid;
@@ -678,17 +670,15 @@ td .sel {
   text-align: center;
 }
 
-dialog {
-  border: 1px solid var(--brass);
-  background: var(--wine);
-  color: var(--pale);
-}
 /* Panels are laid out in advance and wait just below the screen, so opening one only moves it. */
 dialog,
 dialog:not([open]) {
   display: block;
 }
 dialog {
+  border: 1px solid var(--brass);
+  background: var(--wine);
+  color: var(--pale);
   position: absolute;
   inset: auto 0 0;
   z-index: 11;

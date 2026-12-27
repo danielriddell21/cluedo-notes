@@ -1,7 +1,5 @@
 // Which panels are open, the newest on top. They are always on the page, waiting just below the screen, so opening one only moves it:
 // far lighter on a phone than a browser modal.
-import { tick } from 'svelte';
-
 export type PanelId = 'menu' | 'prediction' | 'constraints' | 'clue' | 'solved';
 
 class Panels {
@@ -12,11 +10,10 @@ class Panels {
     return this.#up.some(x => x.id === id);
   }
 
-  async open(id: PanelId) {
+  /** The panel takes the focus itself once it is open. */
+  open(id: PanelId) {
     if (this.isOpen(id)) return;
     this.#up = [...this.#up, { id, back: document.activeElement }];
-    await tick();
-    element(id)?.focus({ preventScroll: true });
   }
 
   close(id: PanelId) {

@@ -10,7 +10,7 @@
 
   // a drag leaves its own position on the panel: opening and closing start from the stylesheet's
   $effect(() => {
-    void open;
+    if (open) panel.focus({ preventScroll: true });
     letGo(panel);
   });
 </script>

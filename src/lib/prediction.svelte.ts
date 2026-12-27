@@ -40,7 +40,7 @@ class Prediction {
   message = $derived(this.#message());
   #asked = '';
   #worker: Worker | null = null;
-  #timer = 0;
+  #timer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     try {
@@ -66,7 +66,7 @@ class Prediction {
   }
   refreshSoon() {
     clearTimeout(this.#timer);
-    this.#timer = window.setTimeout(() => {
+    this.#timer = setTimeout(() => {
       if (game.view !== 'game') return;
       if (panels.any) this.refreshSoon();
       else if (this.shown?.table !== game.table) {

@@ -10,9 +10,15 @@ import app from '../package.json' with { type: 'json' };
 
 const BASE = '/cluedo-notes/', KEY = 'cluedo-notes-v2', DIST = path.resolve(import.meta.dirname, '../dist');
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webmanifest': 'application/manifest+json', '.png': 'image/png' };
+/** every built file by its address, so a request can only ever reach one of these */
+const FILES = new Map(fs.readdirSync(DIST, { recursive: true, withFileTypes: true }).filter(x => x.isFile()).map(x => {
+  const file = path.join(x.parentPath, x.name);
+  return [BASE + path.relative(DIST, file).split(path.sep).join('/'), file];
+}));
+FILES.set(BASE, path.join(DIST, 'index.html'));
 const server = http.createServer((q, r) => {
-  const name = q.url.startsWith(BASE) ? q.url.slice(BASE.length) || 'index.html' : '', file = path.join(DIST, name);
-  if (!name || !fs.existsSync(file)) return r.writeHead(404).end();
+  const file = FILES.get(q.url);
+  if (!file) return r.writeHead(404).end();
   r.writeHead(200, { 'content-type': TYPES[path.extname(file)] ?? 'application/octet-stream' }).end(fs.readFileSync(file));
 });
 await new Promise(ok => { server.listen(0, '127.0.0.1', ok); });
@@ -66,7 +72,7 @@ test('a game from the version before Svelte is still there, and takes marks and 
   assert.equal(await label(box('Me', 'Miss Scarlett')), 'Me, Miss Scarlett: might have it');
   const after = await stored();
   assert.deepEqual(after.marks, { 0: { 1: false }, 1: { 0: true } });
-  assert.deepEqual(Object.keys(after).sort(), Object.keys(SAVED).sort());
+  assert.deepEqual(new Set(Object.keys(after)), new Set(Object.keys(SAVED)));
   await button('Undo').tap();
   assert.deepEqual(await stored(), SAVED);
   await box('P3', 'Colonel Mustard').tap();
@@ -109,13 +115,14 @@ test('pages follow the finger and settle on one', async t => {
 test('panels: swipe down closes, the app never moves, and the odds are there', async t => {
   const { page, drag, button } = await open(t, { saved: SAVED });
   const isOpen = id => page.locator(`#${id}-panel`).evaluate(el => el.open);
+  const settled = id => page.locator(`#${id}-panel`).evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)).then(() => {}));
   await button('Prediction').tap();
   await page.locator('#prediction-panel .odd').first().waitFor();
   assert.equal(await page.locator('#prediction-panel .odds').count(), 3);
-  await page.waitForTimeout(400);
+  await settled('prediction');
   await drag([195, 600], [195, 800]);
   assert.equal(await isOpen('prediction'), false);
-  await page.waitForTimeout(400);
+  await settled('prediction');
   assert.ok(await page.locator('#prediction-panel').evaluate(el => el.getBoundingClientRect().top >= innerHeight));
 
   await button('Prediction').tap();
@@ -127,7 +134,7 @@ test('panels: swipe down closes, the app never moves, and the odds are there', a
   assert.deepEqual([await isOpen('constraints'), await isOpen('prediction')], [false, true]);
   // what iPhone did in v0.7.2: scroll the app down to a panel waiting below the screen
   await page.evaluate(() => document.querySelectorAll('dialog').forEach(el => el.scrollIntoView()));
-  await page.waitForTimeout(100);
+  await page.evaluate(() => new Promise(ok => { requestAnimationFrame(() => requestAnimationFrame(ok)); })); // the scroll event comes first
   assert.equal(await page.locator('#game').evaluate(el => el.getBoundingClientRect().top), 0);
 });
 test('a clue is logged, and one that cannot be is refused', async t => {

@@ -51,6 +51,25 @@ function allowed(n: number, cards: number, marks: Marks): boolean[][] {
   });
 }
 
+/** what the states of a count are packed with: the size of each hand's digit, and where each category starts and ends */
+type Shape = { n: number; hands: number[]; size: number[]; base: number; first: boolean[]; last: boolean[] };
+
+/** The state after a holder gets the card, or -1 if they can't. `gain` is the clues each hand meets with it, `must` those that have to be met by now. */
+function give({ n, hands, size, base, first, last }: Shape, card: number, holder: number, key: number, { gain, must }: { gain: number[]; must: number }): number {
+  const low = key % base;
+  let met = (key - low) / base, left = low >> 1, placed = first[card] ? 0 : low & 1;
+  if (holder === n) {
+    if (placed) return -1;
+    placed = 1;
+  } else {
+    if (Math.floor(left / size[holder]) % (hands[holder] + 1) === 0) return -1;
+    left -= size[holder];
+    met |= gain[holder];
+  }
+  if ((last[card] && !placed) || (met & must) !== must) return -1;
+  return met * base + left * 2 + placed;
+}
+
 /**
  * Counts the deals card by card. A state is the cards each hand still needs, whether this category's murder card is placed,
  * and which clues are met, packed in one number. Returns null if there are more than `cap` states.
@@ -67,22 +86,7 @@ function countDeals(n: number, hands: number[], cats: string[][], can: boolean[]
   const last = cats.flatMap(list => list.map((_, i) => i === list.length - 1));
   const lastCard = clues.map(clue => Math.max(...clue.cards));
 
-  /** the state after a holder gets the card, or -1 if they can't */
-  const give = (card: number, holder: number, key: number, gain: number[], must: number) => {
-    const low = key % base;
-    let met = (key - low) / base, left = low >> 1, placed = first[card] ? 0 : low & 1;
-    if (holder === n) {
-      if (placed) return -1;
-      placed = 1;
-    } else {
-      if (Math.floor(left / size[holder]) % (hands[holder] + 1) === 0) return -1;
-      left -= size[holder];
-      met |= gain[holder];
-    }
-    if ((last[card] && !placed) || (met & must) !== must) return -1;
-    return met * base + left * 2 + placed;
-  };
-
+  const shape: Shape = { n, hands, size, base, first, last };
   let keys = [hands.reduce((sum, h, p) => sum + h * size[p], 0) * 2];
   let ways = [1];
   const layers: Layer[] = [];
@@ -93,7 +97,7 @@ function countDeals(n: number, hands: number[], cats: string[][], can: boolean[]
     const index = new Map<number, number>(), nextKeys: number[] = [], nextWays: number[] = [], moves: Move[] = [];
     for (let from = 0; from < keys.length; from++) {
       for (const holder of holders) {
-        const key = give(card, holder, keys[from], gain, must);
+        const key = give(shape, card, holder, keys[from], { gain, must });
         if (key < 0) continue;
         let to = index.get(key);
         if (to === undefined) {

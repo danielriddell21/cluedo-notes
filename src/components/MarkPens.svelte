@@ -25,10 +25,10 @@
   });
 </script>
 
-<div
-  id="pens" role="group" aria-label={label} hidden={!picked} bind:this={pens}
+<fieldset
+  id="pens" aria-label={label} hidden={!picked} bind:this={pens}
   class={{ below: place.below }} style:left="{place.left}px" style:top="{place.top}px" style:--ax="{place.arrow}px"
 >
   <button class="yes" disabled={!game.canMark(true)} onclick={() => game.mark(true)}>{mark === true ? 'Clear' : '✓ Has it'}</button>
   <button class="no" disabled={!game.canMark(false)} onclick={() => game.mark(false)}>{mark === false ? 'Clear' : "✗ Hasn't"}</button>
-</div>
+</fieldset>
